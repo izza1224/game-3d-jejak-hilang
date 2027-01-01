@@ -2711,19 +2711,20 @@ export class WorldBuilder {
       pole.castShadow = true;
       g.add(pole);
 
-      // Lengan gantung menjorok ke atas lajur jalan (arah local -X agar selalu masuk ke badan jalan)
+      // Lengan gantung menjorok ke KANAN (+X lokal) agar tiang di trotoar KIRI jalan (standar Indonesia setir kanan)
+      // tepat menggantung di atas lajur kiri kendaraan yang mendekat!
       const arm = new THREE.Mesh(armGeo, poleSteelMat);
-      arm.position.set(-1.62, 5.25, 0);
+      arm.position.set(1.62, 5.25, 0);
       arm.castShadow = true;
       g.add(arm);
 
-      // Lampu Utama Gantung di atas jalan + Lampu Bantu di ketinggian mata pengemudi
+      // Lampu Utama Gantung di atas lajur kiri + Lampu Bantu di ketinggian mata pengemudi
       const mainHead = makeSignalHead(mats, 1.0);
-      mainHead.position.set(-2.95, 4.78, 0.06);
+      mainHead.position.set(2.95, 4.78, 0.06);
       g.add(mainHead);
 
       const lowHead = makeSignalHead(mats, 0.72);
-      lowHead.position.set(-0.24, 2.72, 0.08);
+      lowHead.position.set(0.24, 2.72, 0.08);
       g.add(lowHead);
 
       this.worldGroup.add(g);
@@ -2745,17 +2746,19 @@ export class WorldBuilder {
         this.worldGroup.add(stripe);
       }
 
-      // Garis putih tempat berhenti kendaraan tepat sebelum zebra cross
+      // Garis putih tempat berhenti kendaraan di LAJUR KIRI (standar Indonesia setir kanan!) tepat sebelum zebra cross
       const stopLine = new THREE.Mesh(
         axis === 'ns' ? new THREE.PlaneGeometry(roadW * 0.46, 0.36) : new THREE.PlaneGeometry(0.36, roadW * 0.46),
         zebraMat
       );
       stopLine.rotation.x = -Math.PI / 2;
       if (axis === 'ns') {
-        const laneX = dirSign < 0 ? cx - roadW * 0.24 : cx + roadW * 0.24;
+        // dirSign < 0 (melaju +Z Selatan): lajur kiri adalah +X; dirSign > 0 (melaju -Z Utara): lajur kiri adalah -X
+        const laneX = dirSign < 0 ? cx + roadW * 0.24 : cx - roadW * 0.24;
         stopLine.position.set(laneX, 0.049, cz + dirSign * 1.65);
       } else {
-        const laneZ = dirSign < 0 ? cz + roadW * 0.24 : cz - roadW * 0.24;
+        // dirSign < 0 (melaju +X Timur): lajur kiri adalah -Z; dirSign > 0 (melaju -X Barat): lajur kiri adalah +Z
+        const laneZ = dirSign < 0 ? cz - roadW * 0.24 : cz + roadW * 0.24;
         stopLine.position.set(cx + dirSign * 1.65, 0.049, laneZ);
       }
       this.worldGroup.add(stopLine);
@@ -2831,18 +2834,20 @@ export class WorldBuilder {
       const oz = d.hwEW + 1.3;
 
       if (d.nsIncoming === 'north') {
-        // Tiang N-S menghadap -Z (untuk kendaraan dari Utara/Warung menuju Selatan)
-        makePole(d.x - ox, d.z - oz, Math.PI, nsMats);
+        // Tiang N-S di sisi KIRI pengemudi (+X, trotoar timur / sisi Warung) menghadap -Z (untuk lajur kiri arah Selatan)
+        makePole(d.x + ox, d.z - oz, Math.PI, nsMats);
         addZebraAndStopLine(d.x, d.z - d.hwEW - 1.35, 'ns', d.hwNS * 2, -1);
       } else {
-        // Tiang N-S menghadap +Z (untuk kendaraan dari Selatan menuju Utara)
-        makePole(d.x + ox, d.z + oz, 0, nsMats);
+        // Tiang N-S di sisi KIRI pengemudi (-X, trotoar barat) menghadap +Z (untuk lajur kiri arah Utara)
+        makePole(d.x - ox, d.z + oz, 0, nsMats);
         addZebraAndStopLine(d.x, d.z + d.hwEW + 1.35, 'ns', d.hwNS * 2, 1);
       }
 
-      // Tiang E-W menghadap -X (untuk kendaraan menuju Timur) & menghadap +X (menuju Barat)
-      makePole(d.x - ox, d.z + oz, -Math.PI / 2, ewMats);
-      makePole(d.x + ox, d.z - oz, Math.PI / 2, ewMats);
+      // Tiang E-W di sisi KIRI masing-masing lajur:
+      // Menuju Timur (+X): sisi KIRI di trotoar Utara (d.z - oz), menghadap -X
+      // Menuju Barat (-X): sisi KIRI di trotoar Selatan (d.z + oz), menghadap +X
+      makePole(d.x - ox, d.z - oz, -Math.PI / 2, ewMats);
+      makePole(d.x + ox, d.z + oz, Math.PI / 2, ewMats);
       addZebraAndStopLine(d.x - d.hwNS - 1.35, d.z, 'ew', d.hwEW * 2, -1);
       addZebraAndStopLine(d.x + d.hwNS + 1.35, d.z, 'ew', d.hwEW * 2, 1);
 

@@ -236,19 +236,22 @@ export class VehicleSystem {
     const angularVel = (v.speed / wheelbase) * Math.tan(v.steerVisual);
     v.heading += angularVel * dt;
 
+    // Sudut visual roda depan / setang dibuat ekspresif (hingga ~35°) agar belokan ban terlihat nyata & jelas saat berkendara maupun parkir!
+    const visualWheelSteer = THREE.MathUtils.clamp(v.steerVisual * 1.4, -0.62, 0.62);
+
     if (!isCar) {
       // Motor miring natural sebanding gaya sentrifugal belokan (angularVel * speed)
       const targetLean = THREE.MathUtils.clamp(-angularVel * Math.min(absSpd, 12) * 0.028, -0.34, 0.34);
       v.lean = THREE.MathUtils.lerp(v.lean || 0, targetLean, Math.min(1, dt * 7.5));
-      v.frontSteerPivot.rotation.y = v.steerVisual;
+      v.frontSteerPivot.rotation.y = visualWheelSteer;
       animateArticulatedHuman(v.riderRig, {
         isSittingMotor: true,
-        steerAngle: v.steerVisual * 1.15
+        steerAngle: visualWheelSteer * 1.05
       });
     } else {
       // Mobil: roda depan belok realistis + body roll halus saat tikungan + suspensi pitch saat gas/rem!
-      v.steerKnuckleL.rotation.y = v.steerVisual;
-      v.steerKnuckleR.rotation.y = v.steerVisual;
+      v.steerKnuckleL.rotation.y = visualWheelSteer;
+      v.steerKnuckleR.rotation.y = visualWheelSteer;
       const targetRoll = THREE.MathUtils.clamp(angularVel * Math.min(absSpd, 14) * 0.0055, -0.065, 0.065);
       v.bodyRoll = THREE.MathUtils.lerp(v.bodyRoll || 0, targetRoll, Math.min(1, dt * 7));
       const targetPitch = input.emergencyBrake || (input.brake > 0 && v.speed > 1.5)

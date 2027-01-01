@@ -658,26 +658,27 @@ export class NPCAndHorrorManager {
         type: 'motor', color: '#dc2626', shirt: '#f59e0b', headgear: 'helmet', speed: 9.5, nightKeep: false,
         pts: [[66, 78.5], [-70, 78.5], [-70, -82.2], [66, -82.2]], seg: 1, t: 0.65
       },
-      // Loop 3: Melintasi Jl. Yudistira Tengah (tepat lewat depan Warung Bakso Raka agar langsung terlihat beragam!)
+      // Loop 3: Melintasi Jl. Yudistira Tengah — 100% LAJUR KIRI Indonesia (Setir Kanan):
+      // Arah Utara (-Z) di sisi Barat (x = -2.1), Arah Selatan (+Z) di sisi Timur depan Warung (x = +2.1)!
       {
         type: 'car', model: 'avanza', color: '#f8fafc', speed: 7.5, nightKeep: true,
-        pts: [[2.1, 74], [2.1, -78], [-66, -78], [-66, 74]], seg: 0, t: 0.16
+        pts: [[-2.1, 73.5], [-2.1, -77.5], [-66, -77.5], [-66, 73.5]], seg: 0, t: 0.16
       },
       {
         type: 'car', model: 'pajero', color: '#f8fafc', speed: 7.9, nightKeep: false,
-        pts: [[2.1, 74], [2.1, -78], [-66, -78], [-66, 74]], seg: 0, t: 0.85
+        pts: [[-2.1, 73.5], [-2.1, -77.5], [-66, -77.5], [-66, 73.5]], seg: 0, t: 0.85
       },
       {
         type: 'motor', color: '#166534', shirt: '#22c55e', headgear: 'peci', speed: 8.8, nightKeep: true,
-        pts: [[2.1, 74], [2.1, -78], [-66, -78], [-66, 74]], seg: 0, t: 0.56
+        pts: [[-2.1, 73.5], [-2.1, -77.5], [-66, -77.5], [-66, 73.5]], seg: 0, t: 0.56
       },
       {
         type: 'car', model: 'innova', color: '#334155', speed: 7.8, nightKeep: true,
-        pts: [[-2.1, -78], [-2.1, 74], [62, 74], [62, -78]], seg: 0, t: 0.72
+        pts: [[2.1, -77.5], [2.1, 73.5], [62, 73.5], [62, -77.5]], seg: 0, t: 0.72
       },
       {
         type: 'car', model: 'carry_angkot', color: '#eab308', speed: 7.2, nightKeep: false,
-        pts: [[-2.1, -78], [-2.1, 74], [62, 74], [62, -78]], seg: 1, t: 0.35
+        pts: [[2.1, -77.5], [2.1, 73.5], [62, 73.5], [62, -77.5]], seg: 1, t: 0.35
       }
     ];
 
@@ -1206,9 +1207,12 @@ export class NPCAndHorrorManager {
       tv.headMat.emissiveIntensity = nightFactor > 0.35 ? 2.4 : 0.65;
 
       // Kemudi nyata pada roda depan mobil (steerKnuckles) & garpu+setang motor (frontSteerPivot)!
-      const wheelbase = tv.type === 'motor' ? 1.48 : 2.75;
-      const targetSteer = THREE.MathUtils.clamp(Math.atan(wheelbase * nextSample.curv), -0.5, 0.5);
-      tv.steerAngle = THREE.MathUtils.lerp(tv.steerAngle || 0, targetSteer, Math.min(1, dt * 8.5));
+      // Gunakan look-ahead 2.8m agar roda depan mulai berbelok lembut tepat saat memasuki tikungan!
+      const steerAhead = this._sampleSmoothLoop(tv.loop, tv.dist + 2.8);
+      const effCurv = Math.abs(steerAhead.curv) > Math.abs(nextSample.curv) ? steerAhead.curv : nextSample.curv;
+      const steerGain = tv.type === 'motor' ? 2.1 : 3.3;
+      const targetSteer = THREE.MathUtils.clamp(Math.atan(steerGain * effCurv), -0.58, 0.58);
+      tv.steerAngle = THREE.MathUtils.lerp(tv.steerAngle || 0, targetSteer, Math.min(1, dt * 9.0));
 
       if (tv.steerKnuckles && tv.steerKnuckles.length > 0) {
         for (const kn of tv.steerKnuckles) kn.rotation.y = tv.steerAngle;
@@ -1217,7 +1221,7 @@ export class NPCAndHorrorManager {
         tv.frontSteerPivot.rotation.y = tv.steerAngle;
       }
       if (tv.rider) {
-        animateArticulatedHuman(tv.rider, { isSittingMotor: true, steerAngle: tv.steerAngle * 1.1 });
+        animateArticulatedHuman(tv.rider, { isSittingMotor: true, steerAngle: tv.steerAngle * 1.15 });
       }
 
       // Putaran ban nyata sesuai kecepatan aktual & radius roda (berhenti total saat antre lampu merah!)
