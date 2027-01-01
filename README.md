@@ -13,11 +13,11 @@ Permainan dimulai dari sore hari yang ramai dan hangat pukul **16:30 Senja**—s
 
 ## 📸 Tangkapan Layar (*Gameplay Preview*)
 
-### Suasana Sore Ramai di Jalan Yudistira (Lalu Lintas Aktif, Warga, Trotoar & Skyline Kota)
-![Gameplay Distrik Yudistira](./assets/preview-kota.png)
+### Eksplorasi Jalan Kaki di Jalan Yudistira (Pagar Trotoar, Rumah No. 17, Warga & Pepohonan Rindang)
+![Gameplay Jalan Kaki Distrik Yudistira](./assets/preview-jalan-kaki.jpg)
 
-### Refleksi Aspal Senja, Motor Bebek & Portal Gang Sadewa
-![Gameplay Senja Motor](./assets/preview-senja.png)
+### Mengendarai Motor Bebek `H 17 RK` di Suasana Senja Distrik Yudistira
+![Gameplay Motor Distrik Yudistira](./assets/preview-motor.jpg)
 
 ---
 
