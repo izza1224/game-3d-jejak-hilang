@@ -53,6 +53,37 @@ class Garasi17Game {
     this.shop = new BaksoShopSystem(this.scene);
     this._bindShopCallbacks();
 
+    // Hubungkan collider dinamis: pemain & kendaraan TIDAK PERNAH bisa menembus mobil/motor lalu lintas maupun kendaraan terparkir!
+    this.world.getDynamic = (skipTag) => {
+      const list = [];
+      // 1. Seluruh kendaraan lalu lintas AI (mobil memakai 3 lingkaran kapsul penuh agar tidak bisa ditembus dari sudut mana pun!)
+      for (const tv of this.npcs.trafficVehicles) {
+        if (!tv.mesh.visible) continue;
+        if (tv.type === 'motor') {
+          list.push({ x: tv.x, z: tv.z, r: 0.72 });
+        } else {
+          const fx = Math.sin(tv.heading);
+          const fz = Math.cos(tv.heading);
+          list.push({ x: tv.x, z: tv.z, r: 1.06 });
+          list.push({ x: tv.x + fx * 1.25, z: tv.z + fz * 1.25, r: 1.02 });
+          list.push({ x: tv.x - fx * 1.25, z: tv.z - fz * 1.25, r: 1.02 });
+        }
+      }
+      // 2. Kendaraan milik Raka yang sedang terparkir (lewati kendaraan yang sedang dikendarai sendiri!)
+      if (skipTag !== 'motor' && this.mode !== 'motor') {
+        list.push({ x: this.vehicles.motor.x, z: this.vehicles.motor.z, r: 0.68 });
+      }
+      if (skipTag !== 'car' && this.mode !== 'car') {
+        const c = this.vehicles.car;
+        const fx = Math.sin(c.heading);
+        const fz = Math.cos(c.heading);
+        list.push({ x: c.x, z: c.z, r: 1.08 });
+        list.push({ x: c.x + fx * 1.25, z: c.z + fz * 1.25, r: 1.04 });
+        list.push({ x: c.x - fx * 1.25, z: c.z - fz * 1.25, r: 1.04 });
+      }
+      return list;
+    };
+
     this.inTitlePreview = true;
     this.mode = 'foot';
     this.cameraSubMode = 'third';

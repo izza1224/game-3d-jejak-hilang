@@ -108,73 +108,205 @@ export class AudioEngine {
     } catch (_) {}
   }
 
-  // Soundtrack sintetis bernuansa pelog Jawa yang adaptif (Sore hangat -> Malam tegang -> Kejaran), volume diatur lewat slider 🎵
+  // Backsound Musik Baru Berkualitas Sinematik:
+  // - Senja / Warung: Lo-Fi Warm Rhodes Electric Piano + Petikan Gitar Akustik + Sub-Bass & Beat Lembut (nyaman didengar lama!)
+  // - Malam Tegang (tense): Minor Cinematic Rhodes + Pad Atmosfer Misterius + Sub-Bass berdenyut
+  // - Kejaran Begal (chase): Driving Synth Bass + Ritme Cepat Tegang
+  // - Ending: Akor Piano/Rhodes Epilog Hangat
   _startMusic() {
-    let vol = 0.3;
-    try { vol = Number(localStorage.getItem('garasi17_music') ?? 0.3); } catch (_) {}
+    let vol = 0.38;
+    try { vol = Number(localStorage.getItem('garasi17_music') ?? 0.38); } catch (_) {}
     const bus = this.ctx.createGain();
-    bus.gain.value = vol * 0.55;
+    bus.gain.value = vol * 0.62;
     bus.connect(this.master);
 
-    // Filter lembut agar suara musik hangat seperti gamelan/lofi malam tanpa harshness
+    // Filter hangat + delay echo halus agar suara musik terasa luas dan sinematik
     const warmFilter = this.ctx.createBiquadFilter();
     warmFilter.type = 'lowpass';
-    warmFilter.frequency.value = 1850;
+    warmFilter.frequency.value = 2600;
     warmFilter.connect(bus);
 
-    const tone = (freq, at, len, peak, type = 'sine') => {
+    const delayNode = this.ctx.createDelay(1.0);
+    delayNode.delayTime.value = 0.36;
+    const delayFb = this.ctx.createGain();
+    delayFb.gain.value = 0.24;
+    const delayWet = this.ctx.createGain();
+    delayWet.gain.value = 0.22;
+    warmFilter.connect(delayNode);
+    delayNode.connect(delayFb);
+    delayFb.connect(delayNode);
+    delayNode.connect(delayWet);
+    delayWet.connect(bus);
+
+    // 1. Warm Rhodes Electric Piano (fundamental lembut + tine overtone hangat)
+    const playRhodes = (freq, at, dur, gainAmt = 0.085) => {
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(gainAmt, at + 0.03);
+      g.gain.exponentialRampToValueAtTime(gainAmt * 0.45, at + 0.35);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      g.connect(warmFilter);
+
+      const o1 = this.ctx.createOscillator();
+      o1.type = 'sine';
+      o1.frequency.setValueAtTime(freq, at);
+      o1.connect(g);
+      o1.start(at);
+      o1.stop(at + dur + 0.02);
+
+      // Harmonik halus khas tuts Rhodes
+      const o2 = this.ctx.createOscillator();
+      const g2 = this.ctx.createGain();
+      o2.type = 'triangle';
+      o2.frequency.setValueAtTime(freq * 2, at);
+      g2.gain.setValueAtTime(gainAmt * 0.24, at);
+      g2.gain.exponentialRampToValueAtTime(0.0001, at + Math.min(0.45, dur * 0.5));
+      o2.connect(g2);
+      g2.connect(warmFilter);
+      o2.start(at);
+      o2.stop(at + dur + 0.02);
+    };
+
+    // 2. Petikan Gitar Akustik / Melodi Lembut
+    const playPluck = (freq, at, dur, gainAmt = 0.07) => {
+      const o = this.ctx.createOscillator();
+      const f = this.ctx.createBiquadFilter();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, at);
+      f.type = 'lowpass';
+      f.frequency.setValueAtTime(2200, at);
+      f.frequency.exponentialRampToValueAtTime(480, at + dur);
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.linearRampToValueAtTime(gainAmt, at + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+      o.connect(f);
+      f.connect(g);
+      g.connect(warmFilter);
+      o.start(at);
+      o.stop(at + dur + 0.02);
+    };
+
+    // 3. Round Warm Sub-Bass
+    const playBass = (freq, at, dur, gainAmt = 0.16) => {
       const o = this.ctx.createOscillator();
       const g = this.ctx.createGain();
-      o.type = type;
-      o.frequency.value = freq;
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq, at);
       g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(peak, at + (type === 'sine' ? 0.9 : 0.025));
-      g.gain.exponentialRampToValueAtTime(0.0001, at + len);
+      g.gain.linearRampToValueAtTime(gainAmt, at + 0.04);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
       o.connect(g);
       g.connect(warmFilter);
       o.start(at);
-      o.stop(at + len);
+      o.stop(at + dur + 0.02);
     };
 
-    const pelogWarm = [293.7, 311.1, 349.2, 440.0, 466.2, 587.3];
-    const pelogTense = [220.0, 233.1, 293.7, 311.1, 349.2, 415.3];
+    // 4. Soft Lo-Fi Kick & Rim Tap
+    const playKick = (at, gainAmt = 0.16) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(118, at);
+      o.frequency.exponentialRampToValueAtTime(44, at + 0.13);
+      g.gain.setValueAtTime(gainAmt, at);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.18);
+      o.connect(g);
+      g.connect(bus);
+      o.start(at);
+      o.stop(at + 0.2);
+    };
+
+    const playRim = (at, gainAmt = 0.055) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(920, at);
+      o.frequency.exponentialRampToValueAtTime(340, at + 0.03);
+      g.gain.setValueAtTime(gainAmt, at);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.045);
+      o.connect(g);
+      g.connect(warmFilter);
+      o.start(at);
+      o.stop(at + 0.06);
+    };
+
+    // Progresi Akor Lo-Fi Senja / Warung (Fmaj7 -> Em7 -> Dm9 -> Cmaj7 — super nyaman & hangat!)
+    const warmChords = [
+      { bass: 87.31, notes: [174.61, 220.0, 261.63, 329.63], mel: [523.25, 440.0, 392.0, 440.0] },
+      { bass: 82.41, notes: [164.81, 196.0, 246.94, 293.66], mel: [493.88, 392.0, 329.63, 392.0] },
+      { bass: 73.42, notes: [146.83, 174.61, 220.0, 261.63, 329.63], mel: [440.0, 523.25, 587.33, 523.25] },
+      { bass: 65.41, notes: [130.81, 164.81, 196.0, 246.94, 293.66], mel: [392.0, 440.0, 329.63, 293.66] }
+    ];
+
+    // Progresi Malam Misteri (Dm9 -> Bbmaj7 -> Gm9 -> Asus4 — atmosfer misterius sinematik!)
+    const tenseChords = [
+      { bass: 73.42, notes: [146.83, 174.61, 220.0, 329.63], mel: [587.33, 523.25, 440.0] },
+      { bass: 58.27, notes: [116.54, 146.83, 174.61, 220.0], mel: [523.25, 466.16, 440.0] },
+      { bass: 98.0, notes: [196.0, 233.08, 293.66, 349.23], mel: [466.16, 440.0, 349.23] },
+      { bass: 55.0, notes: [110.0, 146.83, 164.81, 220.0], mel: [440.0, 392.0, 329.63] }
+    ];
+
     let bar = 0;
 
     setInterval(() => {
       if (this.muted || !this.ctx || this.ctx.state !== 'running') return;
-      const t = this.ctx.currentTime + 0.08;
+      const t = this.ctx.currentTime + 0.06;
       const mood = this.musicMood;
+      const beat = 0.72; // ~83 BPM santai hangat untuk Senja/Warung
 
       if (mood === 'chase') {
-        // Ritme tegang berdenyut saat dicegat / dikejar begal
-        const roots = [110.0, 116.5, 130.8, 103.8];
+        // Musik Kejaran Begal yang memacu adrenalin!
+        const roots = [73.42, 77.78, 87.31, 69.3];
         const r = roots[bar % 4];
-        tone(r, t, 2.8, 0.28, 'triangle');
-        for (let b = 0; b < 8; b++) {
-          tone(b % 2 === 0 ? r * 2 : r * 2.5, t + b * 0.45, 0.24, 0.11, 'triangle');
+        const cBeat = 0.36;
+        for (let step = 0; step < 8; step++) {
+          const st = t + step * cBeat;
+          playBass(step % 2 === 0 ? r : r * 1.5, st, 0.3, 0.2);
+          if (step % 2 === 0) playKick(st, 0.22);
+          if (step % 2 === 1) playRim(st, 0.09);
         }
-        tone(pelogTense[(bar * 2) % 6], t + 0.9, 1.4, 0.1, 'sine');
+        playRhodes(r * 4, t, 0.9, 0.08);
+        playRhodes(r * 4.76, t + 0.9, 0.9, 0.08);
+        playPluck(r * 8, t + 1.44, 0.7, 0.075);
       } else if (mood === 'tense') {
-        // Atmosfer malam misterius: pad rendah + petikan pelog lambat
-        const roots = [110.0, 103.8, 116.5, 98.0];
-        const r = roots[bar % 4];
-        tone(r, t, 4.8, 0.23, 'sine');
-        tone(r * 1.498, t + 0.4, 4.2, 0.08, 'sine');
-        [0.4, 2.1, 3.5].forEach((d, i) => {
-          tone(pelogTense[(bar + i * 2) % 6], t + d, 1.8, 0.095, 'triangle');
+        // Musik Malam Misterius yang merinding tapi tetap enak didengar
+        const ch = tenseChords[bar % 4];
+        playBass(ch.bass, t, beat * 3.8, 0.17);
+        ch.notes.forEach((n, idx) => {
+          playRhodes(n, t + idx * 0.12, beat * 3.6, 0.058);
         });
+        playKick(t, 0.1);
+        playKick(t + beat * 2.5, 0.075);
+        playPluck(ch.mel[0], t + beat * 1.0, 1.3, 0.055);
+        playPluck(ch.mel[1], t + beat * 2.25, 1.2, 0.048);
+        playPluck(ch.mel[2], t + beat * 3.25, 1.1, 0.045);
       } else {
-        // Sore Senja / Warung Bakso hangat (pelog nyaman & nostalgia!)
-        const roots = [146.8, 116.5, 174.6, 110.0];
-        const r = roots[bar % 4];
-        tone(r, t, 4.9, 0.22, 'sine');
-        tone(r * 1.5, t, 4.9, 0.1, 'sine');
-        [0, 0.9, 1.8, 3.0, 3.6].forEach((d, i) => {
-          tone(pelogWarm[(bar * 2 + i * 3) % 6], t + d, 1.4, 0.11, 'triangle');
+        // Sore Senja / Warung Bakso / Ending: Lo-Fi Warm Rhodes + Gitar Akustik yang super nyaman!
+        const ch = warmChords[bar % 4];
+        playBass(ch.bass, t, beat * 2.2, 0.15);
+        playBass(ch.bass * 1.5, t + beat * 2.5, beat * 1.4, 0.11);
+
+        // Akor Rhodes hangat sedikit strum
+        ch.notes.forEach((n, idx) => {
+          playRhodes(n, t + idx * 0.045, beat * 3.5, 0.058);
         });
+
+        // Beat lo-fi halus (tidak mengganggu dialog/gameplay)
+        playKick(t, 0.13);
+        playRim(t + beat * 1.0, 0.05);
+        playKick(t + beat * 2.0, 0.11);
+        playKick(t + beat * 2.5, 0.08);
+        playRim(t + beat * 3.0, 0.055);
+
+        // Petikan melodi gitar akustik ringan
+        playPluck(ch.mel[0], t + beat * 0.5, 0.85, 0.052);
+        playPluck(ch.mel[1], t + beat * 1.5, 0.75, 0.046);
+        playPluck(ch.mel[2], t + beat * 2.25, 0.85, 0.048);
+        playPluck(ch.mel[3], t + beat * 3.25, 0.9, 0.044);
       }
       bar++;
-    }, 4400);
+    }, 2880);
 
     // Pertahankan slider musik di pojok kanan bawah (hanya buat sekali!)
     if (!document.getElementById('music-volume-pill')) {
@@ -186,7 +318,7 @@ export class AudioEngine {
       Object.assign(range, { type: 'range', min: 0, max: 1, step: 0.05, value: vol });
       range.style.width = '80px';
       range.oninput = () => {
-        bus.gain.value = range.value * 0.55;
+        bus.gain.value = range.value * 0.62;
         try { localStorage.setItem('garasi17_music', range.value); } catch (_) {}
       };
       label.append(range);

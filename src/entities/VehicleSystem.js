@@ -246,16 +246,16 @@ export class VehicleSystem {
     const nextX = v.x + forwardX * v.speed * dt;
     const nextZ = v.z + forwardZ * v.speed * dt;
 
-    const col = this.world.resolveCircleCollision(nextX, nextZ, v.radius, isCar);
+    const col = this.world.resolveCircleCollision(nextX, nextZ, v.radius, isCar, type);
     v.x = col.x;
     v.z = col.z;
 
     if (col.hitPortal) {
       portalBlocked = true;
       v.speed *= -0.22;
-    } else if (col.hitSolid && Math.abs(v.speed) > 3.5) {
-      solidHit = true;
-      v.speed *= 0.35;
+    } else if (col.hitSolid) {
+      if (Math.abs(v.speed) > 2.2) solidHit = true;
+      v.speed *= 0.22;
     }
 
     v.brakeMat.emissiveIntensity = input.brake > 0 || input.emergencyBrake ? 2.6 : 0.45;
@@ -529,7 +529,7 @@ export class VehicleSystem {
 
     return {
       type: 'motor',
-      name: 'Motor Bebek Paman',
+      name: 'Motor Bebek Raka',
       plate: 'H 17 RK',
       group,
       tiltNode,
@@ -699,7 +699,7 @@ export class VehicleSystem {
 
     return {
       type: 'car',
-      name: 'Kijang Innova Paman',
+      name: 'Toyota Kijang Innova Raka',
       plate: 'H 1998 HN',
       group,
       steerKnuckleL,

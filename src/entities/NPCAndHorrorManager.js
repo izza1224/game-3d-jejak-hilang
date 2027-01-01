@@ -163,100 +163,215 @@ export class NPCAndHorrorManager {
     }
   }
 
-  // === LALU LINTAS AKTIF KOTA: MOBIL WARGA, ANGKOT KUNING, & PENGENDARA MOTOR WARGA! ===
-  _createTrafficCarMesh(colorHex, isAngkot = false) {
+  // === LALU LINTAS AKTIF KOTA: 7 MODEL MOBIL IKONIK INDONESIA (INNOVA, AVANZA, PAJERO, FORTUNER, ALPHARD, BRIO, SUZUKI CARRY ANGKOT)! ===
+  _createTrafficCarMesh(colorHex, modelKey = 'avanza') {
     const g = new THREE.Group();
-    g.add(createContactShadowMesh(2.05, 4.25, 0.52));
+    const isTall = modelKey === 'alphard' || modelKey === 'pajero' || modelKey === 'fortuner' || modelKey === 'carry_angkot';
+    const shadowL = modelKey === 'brio' ? 3.85 : modelKey === 'alphard' || modelKey === 'fortuner' || modelKey === 'pajero' ? 4.85 : 4.45;
+    const shadowW = isTall ? 2.15 : 1.95;
+    g.add(createContactShadowMesh(shadowW, shadowL, 0.54));
 
     const paintMat = new THREE.MeshPhysicalMaterial({
       color: colorHex,
-      roughness: 0.28,
-      metalness: isAngkot ? 0.25 : 0.52,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.14
+      roughness: modelKey === 'carry_angkot' ? 0.38 : 0.22,
+      metalness: modelKey === 'carry_angkot' ? 0.22 : 0.48,
+      clearcoat: modelKey === 'carry_angkot' ? 0.45 : 0.95,
+      clearcoatRoughness: 0.1
     });
-    const glassMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.15, metalness: 0.5 });
-    const tireMat = new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.82 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: '#0c131d',
+      roughness: 0.08,
+      metalness: 0.45,
+      clearcoat: 1.0
+    });
+    const trimBlack = new THREE.MeshStandardMaterial({ color: '#14171c', roughness: 0.65 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.16, metalness: 0.94 });
+    const silverMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.32, metalness: 0.78 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: '#16181c', roughness: 0.84 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.85 });
 
-    const bodyGeo = getTrafficGeo(isAngkot ? 'angkot_body' : 'sedan_body', () => {
-      const sh = new THREE.Shape();
-      if (isAngkot) {
-        // Siluet Angkot / Minibus Carry-GrandMax khas Indonesia
-        sh.moveTo(-1.82, 0.34);
-        sh.lineTo(-1.82, 1.56);
-        sh.quadraticCurveTo(-1.78, 1.66, -1.62, 1.66);
-        sh.lineTo(1.25, 1.66);
-        sh.quadraticCurveTo(1.52, 1.64, 1.78, 1.05);
-        sh.lineTo(1.86, 0.34);
-        sh.closePath();
-      } else {
-        // Siluet Mobil MPV / Sedan Modern (seperti mobil putih & merah di screenshot!)
-        sh.moveTo(-1.95, 0.34);
-        sh.lineTo(-1.98, 0.86);
-        sh.lineTo(-1.35, 0.92);
-        sh.lineTo(-0.85, 1.36);
-        sh.lineTo(0.32, 1.36);
-        sh.lineTo(0.88, 0.9);
-        sh.lineTo(1.86, 0.74);
-        sh.lineTo(1.96, 0.34);
-        sh.closePath();
+    const addBox = (w, h, d, mat, x, y, z) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(x, y, z);
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+
+    const specs = {
+      innova: {
+        len: 4.5, width: 1.72, wheelZ: 1.32, wheelR: 0.26,
+        pts: [[-2.18, 0.35], [-2.22, 0.92], [-1.95, 1.56], [-0.4, 1.62], [0.55, 1.56], [1.22, 1.04], [2.12, 0.84], [2.2, 0.35]],
+        winY: 1.28, winH: 0.42, winZ: -0.35, winD: 2.35, frontZ: 2.24, rearZ: -2.24, lampY: 0.82
+      },
+      avanza: {
+        len: 4.25, width: 1.66, wheelZ: 1.24, wheelR: 0.245,
+        pts: [[-2.05, 0.34], [-2.08, 0.88], [-1.84, 1.48], [-0.35, 1.52], [0.5, 1.48], [1.15, 0.98], [2.0, 0.8], [2.06, 0.34]],
+        winY: 1.22, winH: 0.38, winZ: -0.34, winD: 2.18, frontZ: 2.1, rearZ: -2.1, lampY: 0.78
+      },
+      pajero: {
+        len: 4.65, width: 1.82, wheelZ: 1.36, wheelR: 0.31,
+        pts: [[-2.25, 0.44], [-2.28, 1.12], [-2.02, 1.76], [-0.45, 1.8], [0.45, 1.75], [1.12, 1.18], [2.2, 1.04], [2.26, 0.44]],
+        winY: 1.46, winH: 0.42, winZ: -0.42, winD: 2.32, frontZ: 2.3, rearZ: -2.3, lampY: 0.96
+      },
+      fortuner: {
+        len: 4.68, width: 1.82, wheelZ: 1.36, wheelR: 0.31,
+        pts: [[-2.26, 0.44], [-2.3, 1.08], [-1.96, 1.72], [-0.4, 1.78], [0.5, 1.72], [1.18, 1.16], [2.24, 0.98], [2.28, 0.44]],
+        winY: 1.43, winH: 0.4, winZ: -0.38, winD: 2.34, frontZ: 2.32, rearZ: -2.32, lampY: 0.94
+      },
+      alphard: {
+        len: 4.78, width: 1.84, wheelZ: 1.42, wheelR: 0.27,
+        pts: [[-2.32, 0.34], [-2.34, 1.86], [-2.18, 1.94], [0.65, 1.94], [1.42, 1.18], [2.28, 1.02], [2.34, 0.34]],
+        winY: 1.46, winH: 0.56, winZ: -0.32, winD: 3.15, frontZ: 2.38, rearZ: -2.36, lampY: 0.98
+      },
+      brio: {
+        len: 3.65, width: 1.6, wheelZ: 1.08, wheelR: 0.23,
+        pts: [[-1.72, 0.32], [-1.76, 0.84], [-1.42, 1.38], [-0.2, 1.42], [0.42, 1.36], [1.02, 0.88], [1.74, 0.74], [1.78, 0.32]],
+        winY: 1.14, winH: 0.36, winZ: -0.22, winD: 1.82, frontZ: 1.82, rearZ: -1.78, lampY: 0.72
+      },
+      carry_angkot: {
+        len: 3.85, width: 1.58, wheelZ: 1.12, wheelR: 0.23,
+        pts: [[-1.88, 0.34], [-1.88, 1.68], [-1.74, 1.76], [1.34, 1.76], [1.66, 1.12], [1.88, 0.92], [1.9, 0.34]],
+        winY: 1.34, winH: 0.48, winZ: -0.08, winD: 2.8, frontZ: 1.94, rearZ: -1.92, lampY: 0.72
       }
+    };
+    const sp = specs[modelKey] || specs.avanza;
+
+    // Extrude siluet bodi khas tiap merek & model!
+    const bodyGeo = getTrafficGeo(`car_body_${modelKey}`, () => {
+      const sh = new THREE.Shape();
+      sh.moveTo(sp.pts[0][0], sp.pts[0][1]);
+      for (let i = 1; i < sp.pts.length; i++) sh.lineTo(sp.pts[i][0], sp.pts[i][1]);
+      sh.closePath();
       const ex = new THREE.ExtrudeGeometry(sh, {
-        depth: 1.56,
+        depth: sp.width - 0.1,
         bevelEnabled: true,
-        bevelThickness: 0.06,
-        bevelSize: 0.05,
+        bevelThickness: 0.055,
+        bevelSize: 0.045,
         bevelSegments: 3
       });
-      ex.translate(0, 0, -0.78);
+      ex.translate(0, 0, -(sp.width - 0.1) / 2);
       ex.rotateY(-Math.PI / 2);
       return ex;
     });
-
     const body = new THREE.Mesh(bodyGeo, paintMat);
     body.castShadow = true;
     g.add(body);
 
-    // Kaca samping & depan pas di dalam rangka kabin
-    const winMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(1.62, isAngkot ? 0.44 : 0.34, isAngkot ? 2.4 : 1.38),
-      glassMat
-    );
-    winMesh.position.set(0, isAngkot ? 1.28 : 1.13, isAngkot ? 0.02 : -0.26);
-    g.add(winMesh);
+    // Kaca kabin samping + depan + belakang terlihat jelas menonjol rapi di sisi bodi!
+    addBox(sp.width + 0.03, sp.winH, sp.winD, glassMat, 0, sp.winY, sp.winZ);
+    // Spion kanan-kiri
+    for (const sx of [-1, 1]) {
+      addBox(0.18, 0.12, 0.16, modelKey === 'pajero' || modelKey === 'alphard' ? chromeMat : paintMat, sx * (sp.width * 0.5 + 0.08), sp.winY - 0.08, sp.wheelZ * 0.52);
+    }
 
-    // Lampu depan & belakang
+    // Lampu Depan LED & Lampu Belakang khas tiap model!
     const headMat = new THREE.MeshStandardMaterial({
       color: '#fffbeb',
       emissive: new THREE.Color('#fde68a'),
-      emissiveIntensity: 0.5
+      emissiveIntensity: 0.65
     });
     const tailMat = new THREE.MeshStandardMaterial({
       color: '#dc2626',
       emissive: new THREE.Color('#ef4444'),
-      emissiveIntensity: 0.65
+      emissiveIntensity: 0.72
     });
-    for (const sx of [-0.56, 0.56]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.06), headMat);
-      hl.position.set(sx, 0.64, isAngkot ? 1.88 : 1.98);
-      g.add(hl);
-    }
-    const tl = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.14, 0.06), tailMat);
-    tl.position.set(0, 0.68, isAngkot ? -1.84 : -2.0);
-    g.add(tl);
 
-    // 4 Ban Torus berputar
-    const tireGeo = getTrafficGeo('car_tire', () => {
-      const tg = new THREE.TorusGeometry(0.24, 0.08, 8, 16);
+    if (modelKey === 'alphard') {
+      // Toyota Alphard: Gril Armor Chrome Besar Vertikal + Sirip B-Pillar Chrome!
+      addBox(1.36, 0.66, 0.08, chromeMat, 0, 0.68, sp.frontZ);
+      for (let gx = -0.54; gx <= 0.54; gx += 0.18) addBox(0.05, 0.62, 0.11, trimBlack, gx, 0.68, sp.frontZ + 0.01);
+      for (let gy = 0.44; gy <= 0.92; gy += 0.12) addBox(1.32, 0.03, 0.11, trimBlack, 0, gy, sp.frontZ + 0.01);
+      for (const sx of [-0.66, 0.66]) addBox(0.36, 0.14, 0.08, headMat, sx, sp.lampY, sp.frontZ - 0.02);
+      // Sirip pilar B ikonik Alphard
+      for (const sx of [-1, 1]) addBox(0.05, 0.58, 0.24, chromeMat, sx * (sp.width * 0.5 + 0.01), sp.winY, 0.24);
+      addBox(1.56, 0.12, 0.06, chromeMat, 0, 1.02, sp.rearZ);
+      for (const sx of [-0.64, 0.64]) addBox(0.38, 0.24, 0.07, tailMat, sx, 0.98, sp.rearZ);
+    } else if (modelKey === 'pajero') {
+      // Mitsubishi Pajero Sport: Dynamic Shield Chrome X + Roof Rails + Lampu Belakang Vertikal Ikonik!
+      addBox(1.1, 0.38, 0.08, trimBlack, 0, 0.78, sp.frontZ);
+      for (const sx of [-1, 1]) {
+        const shield = addBox(0.11, 0.58, 0.09, chromeMat, sx * 0.58, 0.74, sp.frontZ + 0.02);
+        shield.rotation.z = sx * 0.22;
+        addBox(0.38, 0.11, 0.08, headMat, sx * 0.64, sp.lampY, sp.frontZ - 0.02);
+        // Roof rail + footstep SUV
+        addBox(0.07, 0.08, 2.35, silverMat, sx * 0.68, 1.84, -0.5);
+        addBox(0.12, 0.08, 1.9, trimBlack, sx * (sp.width * 0.5 + 0.04), 0.42, 0);
+        // Lampu belakang vertikal panjang khas Pajero Sport!
+        addBox(0.14, 0.58, 0.08, tailMat, sx * 0.74, 0.96, sp.rearZ);
+      }
+      addBox(1.55, 0.16, 0.1, silverMat, 0, 0.48, sp.frontZ - 0.02);
+    } else if (modelKey === 'fortuner') {
+      // Toyota Fortuner: Gril Lebar Bertingkat + Skid Plate Silver + Roof Rails + Lampu Belakang Tipis Sporty!
+      addBox(1.16, 0.36, 0.08, trimBlack, 0, 0.78, sp.frontZ);
+      for (const gy of [0.68, 0.78, 0.88]) addBox(1.12, 0.04, 0.1, chromeMat, 0, gy, sp.frontZ + 0.01);
+      addBox(1.48, 0.14, 0.1, silverMat, 0, 0.48, sp.frontZ - 0.02);
+      for (const sx of [-1, 1]) {
+        addBox(0.4, 0.12, 0.08, headMat, sx * 0.66, sp.lampY, sp.frontZ - 0.03);
+        addBox(0.06, 0.07, 2.2, silverMat, sx * 0.68, 1.82, -0.45);
+        addBox(0.12, 0.08, 1.9, trimBlack, sx * (sp.width * 0.5 + 0.04), 0.42, 0);
+        addBox(0.46, 0.13, 0.08, tailMat, sx * 0.58, 1.06, sp.rearZ);
+      }
+      addBox(1.2, 0.06, 0.06, chromeMat, 0, 1.06, sp.rearZ - 0.01);
+    } else if (modelKey === 'innova') {
+      // Toyota Kijang Innova: Gril Trapesium Chrome 3 Bilah + Aksen Chrome Samping!
+      addBox(1.06, 0.34, 0.08, trimBlack, 0, 0.66, sp.frontZ);
+      for (const gy of [0.58, 0.68, 0.78]) addBox(1.02 - (0.78 - gy) * 0.8, 0.035, 0.1, chromeMat, 0, gy, sp.frontZ + 0.01);
+      for (const sx of [-1, 1]) {
+        addBox(0.38, 0.13, 0.08, headMat, sx * 0.62, sp.lampY, sp.frontZ - 0.02);
+        addBox(0.03, 0.04, 2.5, chromeMat, sx * (sp.width * 0.5 + 0.01), 1.06, -0.35);
+        addBox(0.34, 0.18, 0.08, tailMat, sx * 0.62, 0.96, sp.rearZ);
+      }
+    } else if (modelKey === 'carry_angkot') {
+      // Suzuki Carry Angkot: Strip warna kontras + Papan Trayek di atap + Bumper hitam klasik!
+      addBox(sp.width + 0.04, 0.18, 3.75, new THREE.MeshStandardMaterial({ color: '#0284c7', roughness: 0.5 }), 0, 0.72, 0);
+      addBox(0.86, 0.24, 0.12, new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fde047', emissiveIntensity: 0.35 }), 0, 1.88, 1.12);
+      addBox(1.42, 0.18, 0.1, trimBlack, 0, 0.44, sp.frontZ);
+      addBox(1.12, 0.2, 0.07, trimBlack, 0, 0.72, sp.frontZ);
+      for (const sx of [-0.56, 0.56]) {
+        addBox(0.26, 0.16, 0.08, headMat, sx, sp.lampY, sp.frontZ + 0.01);
+        addBox(0.24, 0.18, 0.07, tailMat, sx, 0.62, sp.rearZ);
+      }
+    } else {
+      // Avanza / Brio Sporty: Gril Lebar + Roof Spoiler + Bumper Sport!
+      addBox(1.06, 0.28, 0.08, trimBlack, 0, 0.58, sp.frontZ);
+      addBox(1.02, 0.04, 0.1, chromeMat, 0, 0.74, sp.frontZ + 0.01);
+      if (modelKey === 'brio') {
+        addBox(sp.width - 0.12, 0.05, 1.75, trimBlack, 0, 1.44, -0.35); // Atap hitam two-tone sporty!
+      }
+      addBox(sp.width - 0.18, 0.08, 0.24, paintMat, 0, sp.winY + 0.26, sp.rearZ + 0.18); // Roof spoiler
+      for (const sx of [-1, 1]) {
+        addBox(0.34, 0.13, 0.08, headMat, sx * 0.56, sp.lampY, sp.frontZ - 0.02);
+        addBox(0.34, 0.15, 0.08, tailMat, sx * 0.56, 0.88, sp.rearZ);
+      }
+    }
+
+    // Plat nomor depan & belakang hitam-putih khas Indonesia
+    addBox(0.42, 0.11, 0.04, trimBlack, 0, 0.44, sp.frontZ + 0.03);
+    addBox(0.42, 0.11, 0.04, trimBlack, 0, 0.58, sp.rearZ - 0.02);
+
+    // 4 Roda Torus + Velg Alloy berputar (ukuran sesuai SUV vs MPV vs Hatchback!)
+    const tireGeo = getTrafficGeo(`car_tire_${modelKey}`, () => {
+      const tg = new THREE.TorusGeometry(sp.wheelR, sp.wheelR * 0.34, 8, 18);
       tg.rotateY(Math.PI / 2);
       return tg;
     });
+    const rimGeo = getTrafficGeo(`car_rim_${modelKey}`, () => {
+      const rg = new THREE.CylinderGeometry(sp.wheelR * 0.62, sp.wheelR * 0.62, 0.14, 12);
+      rg.rotateZ(Math.PI / 2);
+      return rg;
+    });
+
     const wheels = [];
-    for (const [wx, wz] of [[-0.8, 1.15], [0.8, 1.15], [-0.8, -1.15], [0.8, -1.15]]) {
-      const w = new THREE.Mesh(tireGeo, tireMat);
-      w.position.set(wx, 0.32, wz);
-      g.add(w);
-      wheels.push(w);
+    const wxOff = sp.width * 0.5 + 0.02;
+    const wyPos = sp.wheelR + 0.07;
+    for (const [wx, wz] of [[-wxOff, sp.wheelZ], [wxOff, sp.wheelZ], [-wxOff, -sp.wheelZ], [wxOff, -sp.wheelZ]]) {
+      const wg = new THREE.Group();
+      wg.position.set(wx, wyPos, wz);
+      wg.add(new THREE.Mesh(tireGeo, tireMat));
+      wg.add(new THREE.Mesh(rimGeo, rimMat));
+      g.add(wg);
+      wheels.push(wg);
     }
 
     return { group: g, wheels, headMat };
@@ -317,53 +432,61 @@ export class NPCAndHorrorManager {
   }
 
   _buildLiveAITraffic() {
-    // 11 Kendaraan Lalu Lintas Berjalan di Lajur Kiri Indonesia di seluruh jalan utama Distrik Yudistira!
+    // 13 Kendaraan Lalu Lintas Ikonik Indonesia (Innova, Avanza, Pajero Sport, Fortuner, Alphard, Brio, Suzuki Carry Angkot, & Motor)!
     const routes = [
-      // Loop 1: Keliling Jl. Imam Bonjol -> Jl. Indraprasta -> Jl. Kali Semarang -> Jl. Arjuna (Lajur Kiri)
+      // Loop 1: Keliling Jl. Imam Bonjol -> Jl. Indraprasta -> Jl. Kali Semarang -> Jl. Arjuna
       {
-        type: 'car', color: '#f8fafc', speed: 8.6, nightKeep: true,
+        type: 'car', model: 'alphard', color: '#f8fafc', speed: 8.2, nightKeep: true,
         pts: [[-66, 73.5], [62, 73.5], [62, -77.5], [-66, -77.5]], seg: 0, t: 0.55
       },
       {
-        type: 'angkot', color: '#f59e0b', speed: 7.4, nightKeep: false,
+        type: 'car', model: 'carry_angkot', color: '#f59e0b', speed: 7.2, nightKeep: false,
         pts: [[-66, 73.5], [62, 73.5], [62, -77.5], [-66, -77.5]], seg: 1, t: 0.35
       },
       {
-        type: 'car', color: '#b91c1c', speed: 8.8, nightKeep: false,
+        type: 'car', model: 'pajero', color: '#14171c', speed: 8.8, nightKeep: true,
         pts: [[-66, 73.5], [62, 73.5], [62, -77.5], [-66, -77.5]], seg: 2, t: 0.5
       },
       {
         type: 'motor', color: '#1e3a8a', shirt: '#16a34a', headgear: 'peci', speed: 9.2, nightKeep: true,
         pts: [[-66, 73.5], [62, 73.5], [62, -77.5], [-66, -77.5]], seg: 0, t: 0.82
       },
-      // Loop 2: Arah Berlawanan di Lajur Sebelahnya (Jl. Imam Bonjol Barat <-> Timur & Jl. Arjuna <-> Indraprasta)
+      // Loop 2: Arah Berlawanan (Jl. Imam Bonjol Barat <-> Timur & Jl. Arjuna <-> Indraprasta)
       {
-        type: 'car', color: '#94a3b8', speed: 8.2, nightKeep: true,
+        type: 'car', model: 'fortuner', color: '#f1f5f9', speed: 8.5, nightKeep: true,
         pts: [[66, 78.5], [-70, 78.5], [-70, -82.2], [66, -82.2]], seg: 0, t: 0.25
       },
       {
-        type: 'car', color: '#1d4ed8', speed: 8.4, nightKeep: false,
+        type: 'car', model: 'innova', color: '#94a3b8', speed: 8.4, nightKeep: true,
         pts: [[66, 78.5], [-70, 78.5], [-70, -82.2], [66, -82.2]], seg: 2, t: 0.45
+      },
+      {
+        type: 'car', model: 'brio', color: '#dc2626', speed: 8.9, nightKeep: false,
+        pts: [[66, 78.5], [-70, 78.5], [-70, -82.2], [66, -82.2]], seg: 3, t: 0.22
       },
       {
         type: 'motor', color: '#dc2626', shirt: '#f59e0b', headgear: 'helmet', speed: 9.5, nightKeep: false,
         pts: [[66, 78.5], [-70, 78.5], [-70, -82.2], [66, -82.2]], seg: 1, t: 0.65
       },
-      // Loop 3: Melintasi Jl. Yudistira Tengah (tepat lewat depan Garasi No. 17 agar langsung terlihat hidup!)
+      // Loop 3: Melintasi Jl. Yudistira Tengah (tepat lewat depan Warung Bakso Raka agar langsung terlihat beragam!)
       {
-        type: 'car', color: '#f1f5f9', speed: 7.5, nightKeep: false,
+        type: 'car', model: 'avanza', color: '#f8fafc', speed: 7.5, nightKeep: true,
         pts: [[2.1, 74], [2.1, -78], [-66, -78], [-66, 74]], seg: 0, t: 0.16
       },
       {
+        type: 'car', model: 'pajero', color: '#f8fafc', speed: 7.9, nightKeep: false,
+        pts: [[2.1, 74], [2.1, -78], [-66, -78], [-66, 74]], seg: 0, t: 0.85
+      },
+      {
         type: 'motor', color: '#166534', shirt: '#22c55e', headgear: 'peci', speed: 8.8, nightKeep: true,
-        pts: [[2.1, 74], [2.1, -78], [-66, -78], [-66, 74]], seg: 0, t: 0.62
+        pts: [[2.1, 74], [2.1, -78], [-66, -78], [-66, 74]], seg: 0, t: 0.56
       },
       {
-        type: 'motor', color: '#0f172a', shirt: '#0284c7', headgear: 'helmet', speed: 8.6, nightKeep: false,
-        pts: [[-2.1, -78], [-2.1, 74], [62, 74], [62, -78]], seg: 0, t: 0.45
+        type: 'car', model: 'innova', color: '#334155', speed: 7.8, nightKeep: true,
+        pts: [[-2.1, -78], [-2.1, 74], [62, 74], [62, -78]], seg: 0, t: 0.72
       },
       {
-        type: 'angkot', color: '#eab308', speed: 7.2, nightKeep: false,
+        type: 'car', model: 'carry_angkot', color: '#eab308', speed: 7.2, nightKeep: false,
         pts: [[-2.1, -78], [-2.1, 74], [62, 74], [62, -78]], seg: 1, t: 0.35
       }
     ];
@@ -372,7 +495,7 @@ export class NPCAndHorrorManager {
       const built =
         r.type === 'motor'
           ? this._createTrafficMotorMesh(r.color, r.shirt, r.headgear)
-          : this._createTrafficCarMesh(r.color, r.type === 'angkot');
+          : this._createTrafficCarMesh(r.color, r.model || 'avanza');
 
       this.scene.add(built.group);
       this.trafficVehicles.push({
@@ -651,16 +774,42 @@ export class NPCAndHorrorManager {
       const segLen = Math.hypot(segDx, segDz);
       const heading = Math.atan2(segDx, segDz);
 
-      // Rem sopan jika pemain berada tepat di depan lajur kendaraan AI!
+      // Rem realistis berbasis lajur (longitudinal + lateral):
+      // HANYA berhenti jika pemain/kendaraan lain benar-benar berada di LAJUR YANG SAMA dan JARAK DEKAT!
+      const fwdX = Math.sin(heading);
+      const fwdZ = Math.cos(heading);
+      const latX = -fwdZ;
+      const latZ = fwdX;
+
       const toPlayerX = playerPos.x - tv.x;
       const toPlayerZ = playerPos.z - tv.z;
-      const distToPlayer = Math.hypot(toPlayerX, toPlayerZ);
-      const forwardDot =
-        distToPlayer > 0.01 ? (toPlayerX * Math.sin(heading) + toPlayerZ * Math.cos(heading)) / distToPlayer : 0;
-      const blockedByPlayer = distToPlayer < 8.0 && forwardDot > 0.65;
+      const playerAhead = toPlayerX * fwdX + toPlayerZ * fwdZ;
+      const playerSide = Math.abs(toPlayerX * latX + toPlayerZ * latZ);
+      const laneHalfW = tv.type === 'motor' ? 1.15 : 1.55;
+      const stopDist = tv.type === 'motor' ? 3.8 : 4.8;
+      let blockedAhead = playerAhead > 0.6 && playerAhead < stopDist && playerSide < laneHalfW;
 
-      const targetSpd = blockedByPlayer ? 0 : tv.speed;
-      tv.curSpeed = THREE.MathUtils.lerp(tv.curSpeed, targetSpd, Math.min(1, dt * 5));
+      if (!blockedAhead) {
+        for (let j = 0; j < this.trafficVehicles.length; j++) {
+          if (i === j) continue;
+          const other = this.trafficVehicles[j];
+          if (!other.mesh.visible) continue;
+          // Abaikan kendaraan lawan arah di lajur sebelah agar tidak pernah berhenti saling tunggu!
+          const sameDir = fwdX * Math.sin(other.heading) + fwdZ * Math.cos(other.heading) > 0.5;
+          if (!sameDir) continue;
+          const ox = other.x - tv.x;
+          const oz = other.z - tv.z;
+          const oAhead = ox * fwdX + oz * fwdZ;
+          const oSide = Math.abs(ox * latX + oz * latZ);
+          if (oAhead > 1.2 && oAhead < 6.0 && oSide < 1.65) {
+            blockedAhead = true;
+            break;
+          }
+        }
+      }
+
+      const targetSpd = blockedAhead ? 0 : tv.speed;
+      tv.curSpeed = THREE.MathUtils.lerp(tv.curSpeed, targetSpd, Math.min(1, dt * (blockedAhead ? 10 : 5)));
 
       tv.t += (tv.curSpeed * dt) / Math.max(1, segLen);
       if (tv.t >= 1) {

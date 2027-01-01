@@ -311,19 +311,33 @@ export class WorldBuilder {
     else this.solidColliders.push(box);
   }
 
-  resolveCircleCollision(x, z, radius, isCar = false) {
-    // Tidak bisa menembus orang dan kendaraan
-    for (const o of this.getDynamic?.() || []) {
-      const dx = x - o.x, dz = z - o.z, dist = Math.hypot(dx, dz), min = radius + o.r;
-      if (dist < min && dist > 0.001) {
-        x = o.x + (dx / dist) * min;
-        z = o.z + (dz / dist) * min;
-      }
-    }
+  resolveCircleCollision(x, z, radius, isCar = false, skipTag = null) {
     let nx = x;
     let nz = z;
     let hitPortal = false;
     let hitSolid = false;
+
+    // Tidak bisa menembus kendaraan lalu lintas AI, kendaraan terparkir, maupun pejalan kaki (2 pass agar solid total!)
+    const dynamics = this.getDynamic ? this.getDynamic(skipTag) : [];
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < dynamics.length; i++) {
+        const o = dynamics[i];
+        const dx = nx - o.x;
+        const dz = nz - o.z;
+        const distSq = dx * dx + dz * dz;
+        const min = radius + o.r;
+        if (distSq < min * min) {
+          hitSolid = true;
+          const dist = Math.sqrt(distSq);
+          if (dist > 0.001) {
+            nx = o.x + (dx / dist) * min;
+            nz = o.z + (dz / dist) * min;
+          } else {
+            nx += min;
+          }
+        }
+      }
+    }
 
     const limitX = 99;
     const limitZMin = -87;
