@@ -17,9 +17,14 @@ const MIME_TYPES = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2'
+  '.woff2': 'font/woff2',
+  '.dae': 'model/vnd.collada+xml; charset=utf-8',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json; charset=utf-8',
+  '.bin': 'application/octet-stream'
 };
 
 const server = http.createServer((req, res) => {
@@ -34,16 +39,36 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  const ext = path.extname(safePath).toLowerCase();
+  const isHeavyModel = pathname.startsWith('/assets/models/');
+  const cacheHeader = isHeavyModel ? 'public, max-age=3600' : 'no-cache';
+
+  if (req.method === 'HEAD') {
+    fs.stat(safePath, (err, stat) => {
+      if (err || !stat.isFile()) {
+        res.writeHead(404);
+        res.end();
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+        'Content-Length': stat.size,
+        'Cache-Control': cacheHeader
+      });
+      res.end();
+    });
+    return;
+  }
+
   fs.readFile(safePath, (err, data) => {
     if (err) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Not Found: ' + pathname);
       return;
     }
-    const ext = path.extname(safePath).toLowerCase();
     res.writeHead(200, {
       'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-cache'
+      'Cache-Control': cacheHeader
     });
     res.end(data);
   });

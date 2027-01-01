@@ -1164,7 +1164,7 @@ class Garasi17Game {
 
     if (this.inTitlePreview) {
       this.atmosphere.update(dt, 11, 48, this.elapsedSec, 0);
-      this.npcs.update(dt, { x: 11, z: 48 }, 'foot', this.atmosphere.nightFactor, null);
+      this.npcs.update(dt, { x: 11, z: 48 }, 'foot', this.atmosphere.nightFactor, null, this.world.getTrafficIntersections());
       this._updateCamera(dt, null);
       this.renderer.render(this.scene, this.camera);
       return;
@@ -1222,7 +1222,7 @@ class Garasi17Game {
           } else if (pulseType === 'begal_retreat') {
             this.ui.showToast('🏍️ Pengendara berhelm gelap itu langsung tancap gas menghilang ke utara!');
           }
-        });
+        }, this.world.getTrafficIntersections());
 
     if (npcStatus.caughtPlayer && !paused) {
       this._handleCaughtByBegal();

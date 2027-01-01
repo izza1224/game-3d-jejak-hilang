@@ -6,6 +6,7 @@ import {
   createVolumetricBeamMaterial
 } from '../world/ProceduralTextures.js';
 import { createArticulatedHuman, animateArticulatedHuman } from './HumanoidBuilder.js';
+import { loadCustomCarClone } from './CustomCarLoader.js';
 
 // Model 3D High-Poly Realistis berdasarkan referensi asli:
 // 1. MOTOR BEBEK UNDERBONE (Gaya Honda Supra X 125 — 17-inch Torus Tires, Velg Bintang 5-Palang, Cakram Rem,
@@ -23,9 +24,9 @@ function buildMotorAlloyWheel(radius = 0.235, tube = 0.056) {
   tire.castShadow = true;
   wheelRoot.add(tire);
 
-  // Velg Alloy Bintang 5-Palang (Cast Wheel)
-  const alloyMat = new THREE.MeshStandardMaterial({ color: '#1f242b', roughness: 0.35, metalness: 0.72 });
-  const silverMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.25, metalness: 0.88 });
+  // Velg Alloy Bintang 5-Palang Metalik Terang (putaran roda terlihat jelas & nyata!)
+  const alloyMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.28, metalness: 0.8 });
+  const silverMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', roughness: 0.2, metalness: 0.9 });
 
   const rimRing = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.032, 0.018, 10, 24), alloyMat);
   rimRing.rotation.y = Math.PI / 2;
@@ -219,26 +220,43 @@ export class VehicleSystem {
       v.fuel = Math.max(0, v.fuel - burnRate * (Math.abs(v.speed) / maxForward) * dt);
     }
 
-    // Visual sudut belok roda depan & setang terpisah!
-    const targetSteerAngle = input.steer * (isCar ? 0.46 : 0.42);
-    v.steerVisual = THREE.MathUtils.lerp(v.steerVisual || 0, targetSteerAngle, Math.min(1, dt * 10));
+    // Fisika belok natural (Bicycle/Ackermann Model): sudut belok lembut + sensitivitas kecepatan + self-centering!
+    const absSpd = Math.abs(v.speed);
+    const speedNorm = Math.min(1, absSpd / maxForward);
+    // Di kecepatan tinggi sudut belok otomatis lebih halus agar stabil & tidak banting setir mendadak
+    const maxSteerRad = isCar
+      ? THREE.MathUtils.lerp(0.5, 0.21, speedNorm * 0.85)
+      : THREE.MathUtils.lerp(0.46, 0.19, speedNorm * 0.85);
+    const targetSteerAngle = input.steer * maxSteerRad;
+    const steerLerpRate = Math.abs(input.steer) > 0.05 ? (isCar ? 6.5 : 8.0) : (isCar ? 8.5 : 10.0);
+    v.steerVisual = THREE.MathUtils.lerp(v.steerVisual || 0, targetSteerAngle, Math.min(1, dt * steerLerpRate));
 
-    const speedFactor = Math.min(1, Math.abs(v.speed) / (isCar ? 4.0 : 2.5));
-    const steerRate = isCar ? 1.88 : 2.38;
-    const dirSign = v.speed >= -0.1 ? 1 : -1;
-    v.heading += input.steer * steerRate * speedFactor * dirSign * dt;
+    // Rumus belok kinematik asli: angularVel = (v / wheelbase) * tan(steerAngle)
+    const wheelbase = isCar ? 2.72 : 1.48;
+    const angularVel = (v.speed / wheelbase) * Math.tan(v.steerVisual);
+    v.heading += angularVel * dt;
 
     if (!isCar) {
-      const targetLean = -input.steer * Math.min(1, Math.abs(v.speed) / 10.5) * 0.25;
-      v.lean = THREE.MathUtils.lerp(v.lean || 0, targetLean, Math.min(1, dt * 8));
+      // Motor miring natural sebanding gaya sentrifugal belokan (angularVel * speed)
+      const targetLean = THREE.MathUtils.clamp(-angularVel * Math.min(absSpd, 12) * 0.028, -0.34, 0.34);
+      v.lean = THREE.MathUtils.lerp(v.lean || 0, targetLean, Math.min(1, dt * 7.5));
       v.frontSteerPivot.rotation.y = v.steerVisual;
       animateArticulatedHuman(v.riderRig, {
         isSittingMotor: true,
-        steerAngle: v.steerVisual
+        steerAngle: v.steerVisual * 1.15
       });
     } else {
+      // Mobil: roda depan belok realistis + body roll halus saat tikungan + suspensi pitch saat gas/rem!
       v.steerKnuckleL.rotation.y = v.steerVisual;
       v.steerKnuckleR.rotation.y = v.steerVisual;
+      const targetRoll = THREE.MathUtils.clamp(angularVel * Math.min(absSpd, 14) * 0.0055, -0.065, 0.065);
+      v.bodyRoll = THREE.MathUtils.lerp(v.bodyRoll || 0, targetRoll, Math.min(1, dt * 7));
+      const targetPitch = input.emergencyBrake || (input.brake > 0 && v.speed > 1.5)
+        ? 0.028
+        : input.throttle > 0 && v.speed >= 0
+          ? -0.018
+          : 0;
+      v.bodyPitch = THREE.MathUtils.lerp(v.bodyPitch || 0, targetPitch, Math.min(1, dt * 6));
     }
 
     const forwardX = Math.sin(v.heading);
@@ -261,7 +279,7 @@ export class VehicleSystem {
     v.brakeMat.emissiveIntensity = input.brake > 0 || input.emergencyBrake ? 2.6 : 0.45;
 
     // Putaran ban nyata sesuai radius roda!
-    const wheelRadius = isCar ? 0.34 : 0.29;
+    const wheelRadius = v.wheelRadius || (isCar ? 0.34 : 0.29);
     const spinDelta = (v.speed * dt) / wheelRadius;
     for (const w of v.spinWheels) {
       w.rotation.x += spinDelta;
@@ -284,7 +302,7 @@ export class VehicleSystem {
     this.motor.tiltNode.rotation.z = this.motor.lean || 0;
 
     this.car.group.position.set(this.car.x, 0, this.car.z);
-    this.car.group.rotation.set(0, this.car.heading, 0);
+    this.car.group.rotation.set(this.car.bodyPitch || 0, this.car.heading, this.car.bodyRoll || 0, 'YXZ');
   }
 
   // ================= 1. HIGH-POLY MOTOR BEBEK UNDERBONE (GAYA SUPRA X 125) =================
@@ -557,6 +575,9 @@ export class VehicleSystem {
     // Toyota Kijang Innova (reborn): 4,73 x 1,83 x 1,80 m
     const group = new THREE.Group();
     group.add(createContactShadowMesh(2.4, 5.2, 0.62));
+    const visualBody = new THREE.Group();
+    group.add(visualBody);
+
     const std = (color, roughness = 0.5, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const paint = new THREE.MeshPhysicalMaterial({ color: '#e9ebee', roughness: 0.28, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08 });
     const glass = new THREE.MeshPhysicalMaterial({ color: '#0b1118', roughness: 0.05, metalness: 0.4, clearcoat: 1 });
@@ -567,7 +588,7 @@ export class VehicleSystem {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.castShadow = true;
-      group.add(m);
+      visualBody.add(m);
       return m;
     };
     const box = (w, h, d, mat, x, y, z) => add(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
@@ -655,7 +676,7 @@ export class VehicleSystem {
     const knuckle = (x) => {
       const g = new THREE.Group();
       g.position.set(x, 0.355, 1.375);
-      group.add(g);
+      visualBody.add(g);
       return g;
     };
     const steerKnuckleL = knuckle(0.82);
@@ -667,7 +688,7 @@ export class VehicleSystem {
     const [wheelRL, wheelRR] = [0.82, -0.82].map((x) => {
       const w = buildCarAlloyWheel();
       w.position.set(x, 0.355, -1.375);
-      group.add(w);
+      visualBody.add(w);
       return w;
     });
 
@@ -697,7 +718,7 @@ export class VehicleSystem {
 
     this.scene.add(group);
 
-    return {
+    const carObj = {
       type: 'car',
       name: 'Toyota Kijang Innova Raka',
       plate: 'H 1998 HN',
@@ -710,6 +731,7 @@ export class VehicleSystem {
       lampMat,
       brakeMat,
       spinWheels: [wheelFL, wheelFR, wheelRL, wheelRR],
+      wheelRadius: 0.35,
       radius: 1.44,
       x: 0,
       z: 0,
@@ -719,5 +741,24 @@ export class VehicleSystem {
       fuel: 58,
       headlightOn: true
     };
+
+    // Otomatis upgrade bodi & 4 roda bergerak mobil Raka ke model 3D Toyota Innova Reborn asli!
+    loadCustomCarClone('innova').then((loaded) => {
+      if (!loaded || !loaded.mesh) return;
+      visualBody.clear();
+      visualBody.add(loaded.mesh);
+      if (loaded.spinWheels && loaded.spinWheels.length > 0) {
+        carObj.spinWheels = loaded.spinWheels;
+      }
+      if (loaded.steerKnuckles && loaded.steerKnuckles.length >= 2) {
+        carObj.steerKnuckleL = loaded.steerKnuckles[0];
+        carObj.steerKnuckleR = loaded.steerKnuckles[1];
+      }
+      if (loaded.wheelRadius) {
+        carObj.wheelRadius = loaded.wheelRadius;
+      }
+    });
+
+    return carObj;
   }
 }

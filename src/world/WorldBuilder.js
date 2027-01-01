@@ -140,6 +140,11 @@ export class WorldBuilder {
     this.sunsetShafts = [];
     this.abandonedBlinkMat = null;
     this.policeBeaconMat = null;
+    this.trafficIntersections = [];
+  }
+
+  getTrafficIntersections() {
+    return this.trafficIntersections;
   }
 
   build() {
@@ -153,6 +158,7 @@ export class WorldBuilder {
     this._buildRealistic3DGrass();
     this._buildCitySkylineAndProps();
     this._buildStreetLampsPowerLinesAndVolumetrics();
+    this._buildTrafficLights();
     this._buildAct5BarricadeProps();
 
     return {
@@ -283,6 +289,44 @@ export class WorldBuilder {
       this.warungDoorMesh.scale.y = Math.max(0.05, 1 - p * 0.95);
       this.warungDoorMesh.position.y = 1.48 + p * 1.34;
     }
+    // Update siklus Lampu Lalu Lintas (APILL) di 6 persimpangan utama: Hijau -> Kuning -> Merah bergantian N-S & E-W!
+    if (this.trafficIntersections && this.trafficIntersections.length > 0) {
+      const cycle = 22.0;
+      for (const inter of this.trafficIntersections) {
+        const t = (elapsedSec + inter.phaseOffset) % cycle;
+        let nsState = 'red';
+        let ewState = 'red';
+        if (t < 8.5) {
+          nsState = 'green';
+          ewState = 'red';
+        } else if (t < 10.5) {
+          nsState = 'yellow';
+          ewState = 'red';
+        } else if (t < 11.2) {
+          nsState = 'red';
+          ewState = 'red';
+        } else if (t < 19.5) {
+          nsState = 'red';
+          ewState = 'green';
+        } else if (t < 21.3) {
+          nsState = 'red';
+          ewState = 'yellow';
+        } else {
+          nsState = 'red';
+          ewState = 'red';
+        }
+
+        if (inter.nsState !== nsState) {
+          inter.nsState = nsState;
+          this._applyTrafficLightMats(inter.nsMats, nsState);
+        }
+        if (inter.ewState !== ewState) {
+          inter.ewState = ewState;
+          this._applyTrafficLightMats(inter.ewMats, ewState);
+        }
+      }
+    }
+
     // Animasi kepulan uap kuah bakso panas naik pelan dari dandang gerobak!
     if (this.steamPuffs && this.steamPuffs.length > 0) {
       for (let i = 0; i < this.steamPuffs.length; i++) {
@@ -2584,6 +2628,236 @@ export class WorldBuilder {
       }
       prevPoleTop = curTop;
     }
+  }
+
+  _applyTrafficLightMats(mats, state) {
+    const setLens = (mat, active, onHex, offHex) => {
+      mat.color.set(active ? onHex : offHex);
+      mat.emissive.set(onHex);
+      mat.emissiveIntensity = active ? 3.8 : 0.04;
+    };
+    setLens(mats.red, state === 'red', '#ff2e2e', '#3a1111');
+    setLens(mats.yellow, state === 'yellow', '#fbbf24', '#3b2c0a');
+    setLens(mats.green, state === 'green', '#22c55e', '#0c331a');
+  }
+
+  _buildTrafficLights() {
+    // 6 Persimpangan Utama dengan Lampu Lalu Lintas (APILL) Khas Indonesia + Garis Stop & Zebra Cross!
+    const poleSteelMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.42, metalness: 0.65 });
+    const hazardYellowMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.45, metalness: 0.15 });
+    const hazardBlackMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.6, metalness: 0.25 });
+    const housingMat = new THREE.MeshStandardMaterial({ color: '#181c22', roughness: 0.48, metalness: 0.35 });
+    const backplateTrimMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 });
+    const zebraMat = new THREE.MeshStandardMaterial({ color: '#e5e7eb', roughness: 0.85 });
+
+    const poleGeo = new THREE.CylinderGeometry(0.088, 0.11, 5.4, 12);
+    const baseGeo = new THREE.BoxGeometry(0.42, 0.34, 0.42);
+    const armGeo = new THREE.CylinderGeometry(0.068, 0.082, 3.35, 10);
+    armGeo.rotateZ(Math.PI / 2);
+    const headBoxGeo = new THREE.BoxGeometry(0.36, 1.04, 0.28);
+    const backplateGeo = new THREE.BoxGeometry(0.44, 1.12, 0.04);
+    const lensGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.05, 16);
+    lensGeo.rotateX(Math.PI / 2);
+    const visorGeo = new THREE.CylinderGeometry(0.125, 0.125, 0.17, 14, 1, true, -Math.PI * 0.55, Math.PI * 1.1);
+    visorGeo.rotateX(Math.PI / 2);
+
+    const makeSignalHead = (mats, scale = 1.0) => {
+      const h = new THREE.Group();
+      const bp = new THREE.Mesh(backplateGeo, backplateTrimMat);
+      bp.position.z = -0.14;
+      h.add(bp);
+      const box = new THREE.Mesh(headBoxGeo, housingMat);
+      box.castShadow = true;
+      h.add(box);
+
+      const slots = [
+        { y: 0.32, mat: mats.red },
+        { y: 0.0, mat: mats.yellow },
+        { y: -0.32, mat: mats.green }
+      ];
+      for (const s of slots) {
+        const lens = new THREE.Mesh(lensGeo, s.mat);
+        lens.position.set(0, s.y, 0.145);
+        h.add(lens);
+        const visor = new THREE.Mesh(visorGeo, housingMat);
+        visor.position.set(0, s.y + 0.01, 0.21);
+        h.add(visor);
+      }
+      h.scale.setScalar(scale);
+      return h;
+    };
+
+    const makePole = (x, z, faceYaw, mats) => {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = faceYaw;
+
+      const base = new THREE.Mesh(baseGeo, hazardBlackMat);
+      base.position.y = 0.17;
+      g.add(base);
+
+      // Belang kuning-hitam keselamatan khas tiang lampu merah Indonesia
+      for (let b = 0; b < 4; b++) {
+        const band = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.115, 0.115, 0.24, 10),
+          b % 2 === 0 ? hazardYellowMat : hazardBlackMat
+        );
+        band.position.y = 0.46 + b * 0.24;
+        g.add(band);
+      }
+
+      const pole = new THREE.Mesh(poleGeo, poleSteelMat);
+      pole.position.y = 2.7;
+      pole.castShadow = true;
+      g.add(pole);
+
+      // Lengan gantung menjorok ke atas lajur jalan (arah local -X agar selalu masuk ke badan jalan)
+      const arm = new THREE.Mesh(armGeo, poleSteelMat);
+      arm.position.set(-1.62, 5.25, 0);
+      arm.castShadow = true;
+      g.add(arm);
+
+      // Lampu Utama Gantung di atas jalan + Lampu Bantu di ketinggian mata pengemudi
+      const mainHead = makeSignalHead(mats, 1.0);
+      mainHead.position.set(-2.95, 4.78, 0.06);
+      g.add(mainHead);
+
+      const lowHead = makeSignalHead(mats, 0.72);
+      lowHead.position.set(-0.24, 2.72, 0.08);
+      g.add(lowHead);
+
+      this.worldGroup.add(g);
+      this._addBoxCollider(x, z, 0.24, 0.24, false, 'traffic_light_pole');
+    };
+
+    const addZebraAndStopLine = (cx, cz, axis, roadW, dirSign) => {
+      // axis === 'ns' -> zebra cross melintang X (di Jl. Yudistira/Arjuna/Indraprasta); 'ew' -> melintang Z
+      const stripeCount = Math.max(4, Math.floor((roadW - 1.2) / 1.05));
+      for (let s = 0; s < stripeCount; s++) {
+        const off = -((stripeCount - 1) * 0.5) * 1.0 + s * 1.0;
+        const stripe = new THREE.Mesh(
+          axis === 'ns' ? new THREE.PlaneGeometry(0.46, 2.2) : new THREE.PlaneGeometry(2.2, 0.46),
+          zebraMat
+        );
+        stripe.rotation.x = -Math.PI / 2;
+        if (axis === 'ns') stripe.position.set(cx + off, 0.048, cz);
+        else stripe.position.set(cx, 0.048, cz + off);
+        this.worldGroup.add(stripe);
+      }
+
+      // Garis putih tempat berhenti kendaraan tepat sebelum zebra cross
+      const stopLine = new THREE.Mesh(
+        axis === 'ns' ? new THREE.PlaneGeometry(roadW * 0.46, 0.36) : new THREE.PlaneGeometry(0.36, roadW * 0.46),
+        zebraMat
+      );
+      stopLine.rotation.x = -Math.PI / 2;
+      if (axis === 'ns') {
+        const laneX = dirSign < 0 ? cx - roadW * 0.24 : cx + roadW * 0.24;
+        stopLine.position.set(laneX, 0.049, cz + dirSign * 1.65);
+      } else {
+        const laneZ = dirSign < 0 ? cz + roadW * 0.24 : cz - roadW * 0.24;
+        stopLine.position.set(cx + dirSign * 1.65, 0.049, laneZ);
+      }
+      this.worldGroup.add(stopLine);
+    };
+
+    const defs = [
+      {
+        id: 'yudistira_imambonjol',
+        x: 0,
+        z: 76,
+        hwNS: 4.3,
+        hwEW: 5.3,
+        phaseOffset: 0,
+        nsIncoming: 'north' // Jl. Yudistira datang dari -Z menuju +Z
+      },
+      {
+        id: 'yudistira_kalisemarang',
+        x: 0,
+        z: -80,
+        hwNS: 4.3,
+        hwEW: 4.5,
+        phaseOffset: 6,
+        nsIncoming: 'south' // Jl. Yudistira datang dari +Z menuju -Z
+      },
+      {
+        id: 'indraprasta_imambonjol',
+        x: -68,
+        z: 76,
+        hwNS: 4.9,
+        hwEW: 5.3,
+        phaseOffset: 11,
+        nsIncoming: 'north'
+      },
+      {
+        id: 'arjuna_imambonjol',
+        x: 64,
+        z: 76,
+        hwNS: 4.3,
+        hwEW: 5.3,
+        phaseOffset: 4,
+        nsIncoming: 'north'
+      },
+      {
+        id: 'indraprasta_kalisemarang',
+        x: -68,
+        z: -80,
+        hwNS: 4.9,
+        hwEW: 4.5,
+        phaseOffset: 15,
+        nsIncoming: 'south'
+      },
+      {
+        id: 'arjuna_kalisemarang',
+        x: 64,
+        z: -80,
+        hwNS: 4.3,
+        hwEW: 4.5,
+        phaseOffset: 9,
+        nsIncoming: 'south'
+      }
+    ];
+
+    const makeLensSet = () => ({
+      red: new THREE.MeshStandardMaterial({ color: '#3a1111', emissive: '#ff2e2e', emissiveIntensity: 0.04, roughness: 0.2 }),
+      yellow: new THREE.MeshStandardMaterial({ color: '#3b2c0a', emissive: '#fbbf24', emissiveIntensity: 0.04, roughness: 0.2 }),
+      green: new THREE.MeshStandardMaterial({ color: '#0c331a', emissive: '#22c55e', emissiveIntensity: 0.04, roughness: 0.2 })
+    });
+
+    for (const d of defs) {
+      const nsMats = makeLensSet();
+      const ewMats = makeLensSet();
+      const ox = d.hwNS + 1.3;
+      const oz = d.hwEW + 1.3;
+
+      if (d.nsIncoming === 'north') {
+        // Tiang N-S menghadap -Z (untuk kendaraan dari Utara/Warung menuju Selatan)
+        makePole(d.x - ox, d.z - oz, Math.PI, nsMats);
+        addZebraAndStopLine(d.x, d.z - d.hwEW - 1.35, 'ns', d.hwNS * 2, -1);
+      } else {
+        // Tiang N-S menghadap +Z (untuk kendaraan dari Selatan menuju Utara)
+        makePole(d.x + ox, d.z + oz, 0, nsMats);
+        addZebraAndStopLine(d.x, d.z + d.hwEW + 1.35, 'ns', d.hwNS * 2, 1);
+      }
+
+      // Tiang E-W menghadap -X (untuk kendaraan menuju Timur) & menghadap +X (menuju Barat)
+      makePole(d.x - ox, d.z + oz, -Math.PI / 2, ewMats);
+      makePole(d.x + ox, d.z - oz, Math.PI / 2, ewMats);
+      addZebraAndStopLine(d.x - d.hwNS - 1.35, d.z, 'ew', d.hwEW * 2, -1);
+      addZebraAndStopLine(d.x + d.hwNS + 1.35, d.z, 'ew', d.hwEW * 2, 1);
+
+      const entry = {
+        ...d,
+        nsMats,
+        ewMats,
+        nsState: null,
+        ewState: null
+      };
+      this.trafficIntersections.push(entry);
+    }
+
+    // Inisialisasi warna LED awal pada detik 0
+    this.updateAnimatedProps(0);
   }
 
   _buildAct5BarricadeProps() {
