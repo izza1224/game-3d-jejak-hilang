@@ -25,6 +25,9 @@ import {
   getSkylineFacadeTexture,
   getHouseNumberTexture,
   getSignboardTexture,
+  getWarungBaksoBannerTexture,
+  getWarungVerticalBannerTexture,
+  getWarungMenuBoardTexture,
   getMissingPosterTexture,
   createContactShadowMesh,
   getSoftShadowMaterial,
@@ -123,6 +126,14 @@ export class WorldBuilder {
     this.dynamicBarricadeGroup = new THREE.Group();
     this.dynamicBarricadeActive = false;
     this.dynamicBarricadeColliders = [];
+    this.rondaDecorGroup = new THREE.Group();
+    this.warehouseLootGroup = new THREE.Group();
+    this.warungDoorOpen = false;
+    this.warungDoorProgress = 0; // 0 = tertutup rapat, 1 = tergulung ke atas terbuka penuh
+    this.warungDoorMesh = null;
+    this.warungDoorCollider = null;
+    this.warungDoorSignMesh = null;
+    this.steamPuffs = [];
 
     this.streetLamps = [];
     this.windowMaterials = [];
@@ -225,6 +236,37 @@ export class WorldBuilder {
     this.dynamicBarricadeGroup.visible = active;
   }
 
+  setRondaMode(active) {
+    this.rondaDecorGroup.visible = active;
+  }
+
+  setWarehouseLootVisible(active) {
+    this.warehouseLootGroup.visible = active;
+  }
+
+  setWarungDoorOpen(isOpen) {
+    this.warungDoorOpen = Boolean(isOpen);
+    if (this.warungDoorCollider) {
+      this.warungDoorCollider.minX = this.warungDoorOpen ? 9999 : 15 - 6.35;
+      this.warungDoorCollider.maxX = this.warungDoorOpen ? 9999 : 15 - 6.05;
+    }
+    if (this.warungDoorSignMesh) {
+      this.warungDoorSignMesh.material.map = getSignboardTexture(
+        this.warungDoorOpen ? 'WARUNG BUKA' : 'WARUNG TUTUP',
+        this.warungDoorOpen ? 'SILAKAN MASUK' : 'BUKA 16:30 WIB',
+        this.warungDoorOpen ? '#14532d' : '#7f1d1d',
+        '#fef9c3',
+        '#facc15'
+      );
+      this.warungDoorSignMesh.material.needsUpdate = true;
+    }
+  }
+
+  toggleWarungDoor() {
+    this.setWarungDoorOpen(!this.warungDoorOpen);
+    return this.warungDoorOpen;
+  }
+
   updateAnimatedProps(elapsedSec) {
     if (this.abandonedBlinkMat) {
       const on = Math.sin(elapsedSec * 6.5) > 0.25;
@@ -232,6 +274,26 @@ export class WorldBuilder {
     }
     if (this.policeBeaconMat) {
       this.policeBeaconMat.emissiveIntensity = 1.8 + Math.sin(elapsedSec * 8.0) * 1.4;
+    }
+    // Animasi mulus Rolling Door Kios naik-turun saat Buka / Tutup Warung!
+    if (this.warungDoorMesh) {
+      const target = this.warungDoorOpen ? 1 : 0;
+      this.warungDoorProgress += (target - this.warungDoorProgress) * 0.12;
+      const p = this.warungDoorProgress;
+      this.warungDoorMesh.scale.y = Math.max(0.05, 1 - p * 0.95);
+      this.warungDoorMesh.position.y = 1.48 + p * 1.34;
+    }
+    // Animasi kepulan uap kuah bakso panas naik pelan dari dandang gerobak!
+    if (this.steamPuffs && this.steamPuffs.length > 0) {
+      for (let i = 0; i < this.steamPuffs.length; i++) {
+        const sp = this.steamPuffs[i];
+        const phase = (elapsedSec * 0.55 + i * 0.25) % 1;
+        sp.position.y = 1.48 + phase * 0.62;
+        sp.position.x = sp.userData.baseX + Math.sin(elapsedSec * 2.1 + i * 1.8) * 0.05;
+        const sc = 0.65 + phase * 1.05;
+        sp.scale.set(sc, sc, sc);
+        sp.material.opacity = (1 - phase) * 0.34;
+      }
     }
   }
 
@@ -609,94 +671,673 @@ export class WorldBuilder {
   }
 
   _buildStoryLandmarks() {
-    // 1. GARASI PAMAN HENDRA NO. 17 (Lantai Keramik Reflektif, Furnitur Kayu PBR, Volumetric Rays!)
+    // 1. KIOS WARUNG BAKSO RAKA NO. 17 (Bangunan Kios Tertutup 3 Sisi, Etalase Kaca, Lampu Gantung, & Spanduk Banner!)
     {
       const L = STORY_LANDMARKS.garasi_paman;
       const g = new THREE.Group();
       g.position.set(L.x, 0, L.z);
 
-      // Lantai Keramik Reflektif (Memantulkan langit senja & lampu!)
+      // Lantai Pelataran Depan Keramik Reflektif (Area parkir Motor & Mobil + depan kios)
       const yard = new THREE.Mesh(new THREE.BoxGeometry(17.5, 0.08, 17.5), this.reflectiveTileMat);
       yard.position.set(-2, 0.04, 0);
       yard.receiveShadow = true;
       g.add(yard);
 
-      const houseBody = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.3, 8.6), this._getWallMat('#ebd0a7'));
-      houseBody.position.set(2.8, 2.15, -3.2);
+      // Bangunan Rumah Belakang di sisi utara (di belakang parkiran Motor, memberi ruang penuh bagi Kios lebar sampai mepet Motor!)
+      const houseBody = new THREE.Mesh(new THREE.BoxGeometry(8.6, 4.3, 5.2), this._getWallMat('#ebd0a7'));
+      houseBody.position.set(2.2, 2.15, -5.0);
       houseBody.castShadow = true;
       houseBody.receiveShadow = true;
       g.add(houseBody);
-      this._addBoxCollider(L.x + 2.8, L.z - 3.2, 4.4, 4.4, false, 'Rumah Paman');
+      this._addBoxCollider(L.x + 2.2, L.z - 5.0, 4.35, 2.65, false, 'Rumah Belakang Kios');
 
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(7.1, 2.5, 4), this._getRoofMat('#9c4427'));
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(6.4, 2.3, 4), this._getRoofMat('#9c4427'));
       roof.rotation.y = Math.PI / 4;
-      roof.position.set(2.8, 5.55, -3.2);
+      roof.position.set(2.2, 5.45, -5.0);
       roof.castShadow = true;
       g.add(roof);
 
-      const canopyRoof = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.2, 10.6), this._getRoofMat('#6b3f2b'));
-      canopyRoof.position.set(-3.0, 3.6, 2.8);
-      canopyRoof.castShadow = true;
-      g.add(canopyRoof);
+      // ==================== BANGUNAN KIOS WARUNG BAKSO RAKA SUPER LUAS (MEPET TROTOAR & MEPET MOTOR!) ====================
+      // Ukuran dalam Kios: x: -6.2 .. +6.4 (12.6 m) × z: -2.4 .. +8.0 (10.4 m) = ~131 m² sangat lega!
+      const kiosWallCream = this._getWallMat('#f5ecd7');
+      const kiosTrimGreen = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.62 });
+      const kiosWainscotMat = new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.52 });
+      const kiosFloorMat = new THREE.MeshStandardMaterial({ color: '#e7e0cf', roughness: 0.32, metalness: 0.06 });
+      const kiosCorridorFloorMat = new THREE.MeshStandardMaterial({ color: '#d6cfc0', roughness: 0.55 });
+      const kiosGlassMat = new THREE.MeshPhysicalMaterial({
+        color: '#dbeafe',
+        roughness: 0.1,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.38,
+        clearcoat: 1.0
+      });
+      const rollingBoxMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.38, metalness: 0.72 });
+      const rollingDoorMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.42, metalness: 0.62 });
 
-      const pillarMat = this._getWallMat('#dfd5c5');
-      for (const [px, pz] of [[-7.9, -2.1], [-7.9, 7.8], [1.9, 7.8]]) {
-        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 3.6, 12), pillarMat);
-        pillar.position.set(px, 1.8, pz);
-        pillar.castShadow = true;
-        g.add(pillar);
+      // Lantai keramik bagian dalam Kios SUPER LUAS (z: -2.4 .. +8.0, center z = +2.8!)
+      const kiosFloorMain = new THREE.Mesh(new THREE.BoxGeometry(12.7, 0.12, 10.5), kiosFloorMat);
+      kiosFloorMain.position.set(0.1, 0.06, 2.8);
+      kiosFloorMain.receiveShadow = true;
+      g.add(kiosFloorMain);
+
+      // Lantai Teras Depan Mepet Trotoar sepanjang seluruh Kios (z: -2.4 .. +8.0)
+      const corridorFloor = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.1, 10.5), kiosCorridorFloorMat);
+      corridorFloor.position.set(-7.0, 0.05, 2.8);
+      corridorFloor.receiveShadow = true;
+      g.add(corridorFloor);
+
+      // 1) Dinding Belakang Timur Kios (x = +6.4, z = -2.4 .. +8.0)
+      const wallEast = new THREE.Mesh(new THREE.BoxGeometry(0.28, 3.7, 10.5), kiosWallCream);
+      wallEast.position.set(6.4, 1.85, 2.8);
+      wallEast.castShadow = true;
+      wallEast.receiveShadow = true;
+      g.add(wallEast);
+      const trimEast = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.05, 10.5), kiosWainscotMat);
+      trimEast.position.set(6.38, 0.525, 2.8);
+      g.add(trimEast);
+      this._addBoxCollider(L.x + 6.4, L.z + 2.8, 0.25, 5.25, false, 'Dinding Timur Kios');
+
+      // Papan Daftar Menu & Harga di dinding belakang tengah Kios!
+      const menuBoard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 1.55, 2.7),
+        new THREE.MeshStandardMaterial({ map: getWarungMenuBoardTexture(), roughness: 0.45 })
+      );
+      menuBoard.position.set(6.2, 2.22, 2.8);
+      g.add(menuBoard);
+
+      // 2) Dinding Samping Utara Kios (z = -2.4, x = -6.2 .. +6.4 — tepat mepet di sebelah parkiran Motor!)
+      const wallNorthLower = new THREE.Mesh(new THREE.BoxGeometry(12.8, 1.15, 0.28), kiosWainscotMat);
+      wallNorthLower.position.set(0.1, 0.575, -2.4);
+      wallNorthLower.castShadow = true;
+      wallNorthLower.receiveShadow = true;
+      g.add(wallNorthLower);
+
+      const wallNorthUpper = new THREE.Mesh(new THREE.BoxGeometry(12.8, 2.55, 0.28), kiosWallCream);
+      wallNorthUpper.position.set(0.1, 2.425, -2.4);
+      wallNorthUpper.castShadow = true;
+      wallNorthUpper.receiveShadow = true;
+      g.add(wallNorthUpper);
+      this._addBoxCollider(L.x + 0.1, L.z - 2.4, 6.4, 0.25, false, 'Dinding Utara Kios');
+
+      // 3) Dinding Samping Selatan Kios (z = +8.0, x = -6.2 .. +6.4) berjendela kaca lebar!
+      const wallSouthLower = new THREE.Mesh(new THREE.BoxGeometry(12.8, 1.15, 0.28), kiosWainscotMat);
+      wallSouthLower.position.set(0.1, 0.575, 8.0);
+      wallSouthLower.castShadow = true;
+      wallSouthLower.receiveShadow = true;
+      g.add(wallSouthLower);
+
+      const wallSouthUpper = new THREE.Mesh(new THREE.BoxGeometry(12.8, 1.25, 0.28), kiosWallCream);
+      wallSouthUpper.position.set(0.1, 3.075, 8.0);
+      wallSouthUpper.castShadow = true;
+      g.add(wallSouthUpper);
+
+      for (const sx of [-6.05, -2.0, 2.2, 6.25]) {
+        const sPillar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.7, 0.34), kiosTrimGreen);
+        sPillar.position.set(sx, 1.85, 8.0);
+        sPillar.castShadow = true;
+        g.add(sPillar);
+      }
+      const southGlass = new THREE.Mesh(new THREE.BoxGeometry(11.9, 1.3, 0.06), kiosGlassMat);
+      southGlass.position.set(0.1, 1.8, 8.0);
+      g.add(southGlass);
+      this._addBoxCollider(L.x + 0.1, L.z + 8.0, 6.4, 0.25, false, 'Dinding Selatan Kios');
+
+      // 4) Dinding Depan Kios SIMETRIS & MEPET TROTOAR (x = -6.2):
+      //    - Sisi kiri/utara pintu (z = -2.4 .. +1.5): dinding etalase jendela kaca lebar menghadap Gerobak!
+      const frontNorthLower = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.15, 3.95), kiosWainscotMat);
+      frontNorthLower.position.set(-6.2, 0.575, -0.45);
+      frontNorthLower.castShadow = true;
+      g.add(frontNorthLower);
+
+      const frontNorthUpper = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 3.95), kiosWallCream);
+      frontNorthUpper.position.set(-6.2, 3.075, -0.45);
+      frontNorthUpper.castShadow = true;
+      g.add(frontNorthUpper);
+
+      const frontNorthGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 3.45), kiosGlassMat);
+      frontNorthGlass.position.set(-6.2, 1.8, -0.45);
+      g.add(frontNorthGlass);
+      this._addBoxCollider(L.x - 6.2, L.z - 0.45, 0.25, 1.97, false, 'Dinding Kaca Depan Utara Kios');
+
+      //    - Sisi kanan/selatan pintu (z = +4.1 .. +8.0): dinding etalase jendela kaca lebar!
+      const frontSouthLower = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.15, 3.95), kiosWainscotMat);
+      frontSouthLower.position.set(-6.2, 0.575, 6.05);
+      frontSouthLower.castShadow = true;
+      g.add(frontSouthLower);
+
+      const frontSouthUpper = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.25, 3.95), kiosWallCream);
+      frontSouthUpper.position.set(-6.2, 3.075, 6.05);
+      frontSouthUpper.castShadow = true;
+      g.add(frontSouthUpper);
+
+      const frontSouthGlass = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 3.45), kiosGlassMat);
+      frontSouthGlass.position.set(-6.2, 1.8, 6.05);
+      g.add(frontSouthGlass);
+      this._addBoxCollider(L.x - 6.2, L.z + 6.05, 0.25, 1.97, false, 'Dinding Kaca Depan Selatan Kios');
+
+      //    - Balok atas di atas pintu masuk tengah (z = +1.5 .. +4.1, center z = +2.8)
+      const doorHeaderWall = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.78, 2.65), kiosWallCream);
+      doorHeaderWall.position.set(-6.2, 3.31, 2.8);
+      g.add(doorHeaderWall);
+
+      // ==================== KORIDOR TERAS MEPET TROTOAR & ROLLING DOOR TENGAH ====================
+      // 4 Pilar hijau simetris dari dekat Motor (-2.35) hingga selatan (+7.95)!
+      const verandaPillars = [
+        [-7.6, -2.35],
+        [-7.6, 1.45],
+        [-7.6, 4.15],
+        [-7.6, 7.95]
+      ];
+      for (const [px, pz] of verandaPillars) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.6, 0.3), kiosTrimGreen);
+        p.position.set(px, 1.8, pz);
+        p.castShadow = true;
+        g.add(p);
       }
 
-      // Meja Kerja Kayu Jati PBR + Lemari Perkakas + Drum Oli + Surat Paman
-      this._buildTableAndFurniture(g, -1.6, -0.5);
+      const corrArchBeam = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 2.95), kiosTrimGreen);
+      corrArchBeam.position.set(-7.6, 3.22, 2.8);
+      g.add(corrArchBeam);
 
-      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.85, 0.6), this.woodFurnitureMat);
-      cabinet.position.set(2.6, 0.925, 1.6);
-      cabinet.castShadow = true;
-      g.add(cabinet);
+      // Kotak Gulungan Rolling Door di atas bukaan pintu tengah (x = -6.2, z = +2.8)
+      const rollingBox = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.38, 2.62), rollingBoxMat);
+      rollingBox.position.set(-6.2, 2.98, 2.8);
+      g.add(rollingBox);
 
-      const drum = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.32, 0.32, 0.92, 16),
-        new THREE.MeshStandardMaterial({ color: '#1d4ed8', metalness: 0.55, roughness: 0.35 })
+      // Daun Pintu Rolling Door Besi Bergaris (bisa naik-turun mulus saat Buka/Tutup Warung atau tekan [G]!)
+      const rollingDoorGroup = new THREE.Group();
+      const doorSheet = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.82, 2.52), rollingDoorMat);
+      doorSheet.castShadow = true;
+      doorSheet.receiveShadow = true;
+      rollingDoorGroup.add(doorSheet);
+      const slatMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.5, metalness: 0.65 });
+      for (let sy = -1.15; sy <= 1.15; sy += 0.26) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.035, 2.48), slatMat);
+        slat.position.y = sy;
+        rollingDoorGroup.add(slat);
+      }
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.08, 0.36), kiosTrimGreen);
+      handle.position.set(-0.04, -1.24, 0);
+      rollingDoorGroup.add(handle);
+
+      rollingDoorGroup.position.set(-6.2, 1.48, 2.8);
+      g.add(rollingDoorGroup);
+      this.warungDoorMesh = rollingDoorGroup;
+
+      // Collider dinamis pintu rolling door (solid saat tertutup, bebas lewat saat warung buka!)
+      this.warungDoorCollider = {
+        minX: L.x - 6.35,
+        maxX: L.x - 6.05,
+        minZ: L.z + 1.5,
+        maxZ: L.z + 4.1,
+        label: 'Pintu Rolling Door Kios'
+      };
+      this.solidColliders.push(this.warungDoorCollider);
+
+      // Papan gantung status "WARUNG TUTUP / WARUNG BUKA" di atas pintu masuk tengah!
+      const doorSignTex = getSignboardTexture('WARUNG TUTUP', 'BUKA 16:30 WIB', '#7f1d1d', '#fef9c3', '#facc15');
+      this.warungDoorSignMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 0.44),
+        new THREE.MeshStandardMaterial({ map: doorSignTex, roughness: 0.45 })
       );
-      drum.position.set(-2.2, 0.46, 7.2);
-      drum.castShadow = true;
-      g.add(drum);
+      this.warungDoorSignMesh.rotation.y = -Math.PI / 2;
+      this.warungDoorSignMesh.position.set(-7.76, 2.86, 2.8);
+      g.add(this.warungDoorSignMesh);
 
-      const noteMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.42, 0.025, 0.32),
-        new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fde047', emissiveIntensity: 0.45 })
+      // Atap Kios BESAR & MEGAH menutupi seluruh Kios + Teras dari dekat Motor sampai selatan (14.8m x 11.4m!)
+      const kiosRoof = new THREE.Mesh(new THREE.BoxGeometry(14.8, 0.24, 11.4), this._getRoofMat('#6b2d22'));
+      kiosRoof.position.set(-0.5, 3.88, 2.8);
+      kiosRoof.rotation.z = 0.045;
+      kiosRoof.castShadow = true;
+      kiosRoof.receiveShadow = true;
+      g.add(kiosRoof);
+
+      // Overhang Kanopi Depan Hijau langsung di atas pinggir trotoar!
+      const frontAwning = new THREE.Mesh(
+        new THREE.BoxGeometry(1.4, 0.14, 11.2),
+        new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.65 })
       );
-      noteMesh.position.set(-1.6, 0.9, -0.5);
-      g.add(noteMesh);
+      frontAwning.position.set(-8.15, 3.45, 2.8);
+      frontAwning.rotation.z = 0.14;
+      frontAwning.castShadow = true;
+      g.add(frontAwning);
 
-      // Sorot Volumetric Cahaya Lampu Garasi Hangat!
-      const garageBeamGeo = new THREE.ConeGeometry(3.2, 3.5, 18, 1, true);
-      const garageBeam = new THREE.Mesh(garageBeamGeo, createVolumetricBeamMaterial('#ffbe6b', 0.16));
-      garageBeam.position.set(-3.0, 1.82, 2.8);
+      // 6 Lampu Gantung Hangat menerangi seluruh ruangan Kios yang super luas!
+      const kiosBulbMat = new THREE.MeshStandardMaterial({
+        color: '#fffbeb',
+        emissive: new THREE.Color('#ffbe55'),
+        emissiveIntensity: 1.45
+      });
+      this.windowMaterials.push(kiosBulbMat);
+      const cordMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.8 });
+      const shadeMat = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.45, metalness: 0.35 });
+
+      for (const [lx, lz] of [[-6.9, 2.8], [-4.85, 0.92], [-2.2, 5.4], [2.4, -0.6], [2.6, 5.4], [0.4, 2.8]]) {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.68, 6), cordMat);
+        cord.position.set(lx, 3.34, lz);
+        g.add(cord);
+
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 12), shadeMat);
+        shade.position.set(lx, 2.98, lz);
+        g.add(shade);
+
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), kiosBulbMat);
+        bulb.position.set(lx, 2.89, lz);
+        g.add(bulb);
+      }
+
+      // ==================== BANNER SPANDUK UTAMA SUPER LEBAR (10.2 m!) ====================
+      const mainBannerTex = getWarungBaksoBannerTexture();
+      const mainBannerMat = new THREE.MeshStandardMaterial({
+        map: mainBannerTex,
+        emissiveMap: mainBannerTex,
+        emissive: new THREE.Color('#fff7ed'),
+        emissiveIntensity: 0.45,
+        roughness: 0.4
+      });
+      this.windowMaterials.push(mainBannerMat);
+
+      const bannerFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 1.62, 10.35),
+        new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.55 })
+      );
+      bannerFrame.position.set(-7.75, 4.32, 2.8);
+      bannerFrame.castShadow = true;
+      g.add(bannerFrame);
+
+      const bannerFace = new THREE.Mesh(new THREE.PlaneGeometry(10.2, 1.5), mainBannerMat);
+      bannerFace.rotation.y = -Math.PI / 2;
+      bannerFace.position.set(-7.83, 4.32, 2.8);
+      g.add(bannerFace);
+
+      // 2) Banner Berdiri / Neon-Box Pinggir Jalan (Terlihat jelas dari Utara & Selatan Jl. Yudistira!)
+      const vBannerTex = getWarungVerticalBannerTexture();
+      const vBannerMat = new THREE.MeshStandardMaterial({
+        map: vBannerTex,
+        emissiveMap: vBannerTex,
+        emissive: new THREE.Color('#fffbeb'),
+        emissiveIntensity: 0.48,
+        roughness: 0.35
+      });
+      this.windowMaterials.push(vBannerMat);
+
+      const signStand = new THREE.Group();
+      signStand.position.set(-7.55, 0, -5.55);
+      const standPole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.065, 3.2, 10),
+        new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.4 })
+      );
+      standPole.position.y = 1.6;
+      standPole.castShadow = true;
+      signStand.add(standPole);
+
+      const neonBoxFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 1.78, 0.18),
+        new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.45 })
+      );
+      neonBoxFrame.position.set(0, 2.55, 0);
+      neonBoxFrame.castShadow = true;
+      signStand.add(neonBoxFrame);
+
+      const vFaceSouth = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 1.7), vBannerMat);
+      vFaceSouth.position.set(0, 2.55, 0.095);
+      signStand.add(vFaceSouth);
+      const vFaceNorth = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 1.7), vBannerMat);
+      vFaceNorth.rotation.y = Math.PI;
+      vFaceNorth.position.set(0, 2.55, -0.095);
+      signStand.add(vFaceNorth);
+      g.add(signStand);
+
+      // ==================== GEROBAK BAKSO RAKA MODIF HIGH-DETAIL (MEPET PINTU KORIDOR & JENDELA DEPAN!) ====================
+      // Posisi local (-4.85, 0.12, +0.92) -> World (10.15, 48.92): ujung depan (+1.40) tepat mepet bukaan pintu (+1.50)!
+      const cart = new THREE.Group();
+      cart.position.set(-4.85, 0.12, 0.92);
+      cart.add(createContactShadowMesh(2.55, 1.35, 0.52));
+
+      const darkWoodTrim = new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.55 });
+      const stainlessMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.88, roughness: 0.18 });
+      const aluminumMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.78, roughness: 0.25 });
+      const showcaseGlassMat = new THREE.MeshPhysicalMaterial({
+        color: '#e0f2fe',
+        roughness: 0.08,
+        transparent: true,
+        opacity: 0.34,
+        clearcoat: 1.0
+      });
+
+      // Badan utama kabinet kayu + bingkai kayu gelap + meja counter stainless mengilap
+      const cartBase = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.94, 0.96), this.woodFurnitureMat);
+      cartBase.position.y = 0.52;
+      cartBase.castShadow = true;
+      cartBase.receiveShadow = true;
+      cart.add(cartBase);
+
+      // Plinth bawah & 2 roda dekoratif gerobak di bawah
+      const cartPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.09, 1.0), darkWoodTrim);
+      cartPlinth.position.y = 0.06;
+      cart.add(cartPlinth);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.85 });
+      for (const wx of [-0.72, 0.72]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 14), wheelMat);
+        w.rotation.x = Math.PI / 2;
+        w.position.set(wx, 0.14, 0.44);
+        cart.add(w);
+      }
+
+      // Permukaan meja atas gerobak dari plat stainless mengilap!
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.06, 1.02), stainlessMat);
+      counterTop.position.y = 1.01;
+      counterTop.receiveShadow = true;
+      cart.add(counterTop);
+
+      // Tiang & rangka etalase kaca atas gerobak + atap rak penyimpanan atas!
+      const glassCenterX = -0.34;
+      const glassW = 1.38;
+      const glassH = 0.82;
+      const glassD = 0.66;
+      const glassBox = new THREE.Mesh(new THREE.BoxGeometry(glassW, glassH, glassD), showcaseGlassMat);
+      glassBox.position.set(glassCenterX, 1.04 + glassH * 0.5, -0.08);
+      cart.add(glassBox);
+
+      // 4 tiang sudut aluminium etalase + rak kaca tengah + tutup kayu etalase atas
+      for (const [fx, fz] of [
+        [glassCenterX - glassW * 0.5, -0.08 - glassD * 0.5],
+        [glassCenterX + glassW * 0.5, -0.08 - glassD * 0.5],
+        [glassCenterX - glassW * 0.5, -0.08 + glassD * 0.5],
+        [glassCenterX + glassW * 0.5, -0.08 + glassD * 0.5]
+      ]) {
+        const frameCol = new THREE.Mesh(new THREE.BoxGeometry(0.04, glassH + 0.06, 0.04), aluminumMat);
+        frameCol.position.set(fx, 1.04 + glassH * 0.5, fz);
+        cart.add(frameCol);
+      }
+      const midShelf = new THREE.Mesh(new THREE.BoxGeometry(glassW - 0.04, 0.025, glassD - 0.04), showcaseGlassMat);
+      midShelf.position.set(glassCenterX, 1.44, -0.08);
+      cart.add(midShelf);
+
+      const cartRoofTop = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.08, 0.82), darkWoodTrim);
+      cartRoofTop.position.set(0, 1.9, -0.06);
+      cartRoofTop.castShadow = true;
+      cart.add(cartRoofTop);
+      // 2 tiang penyangga atap sisi kanan (di atas dandang)
+      for (const fz of [-0.42, 0.3]) {
+        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.88, 0.05), aluminumMat);
+        rightPost.position.set(1.12, 1.46, fz);
+        cart.add(rightPost);
+      }
+
+      // === ISI ETALASE KACA REALISTIS: Tumpukan Bakso, Mie Kuning, Sawi Hijau, Tahu, & Mangkok Ayam Jago! ===
+      const trayMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 });
+      const baksoBallMat = new THREE.MeshStandardMaterial({ color: '#78716c', roughness: 0.65 });
+      const noodleMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.72 });
+      const sawiMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.65 });
+      const tahuMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.7 });
+
+      // Nampan butiran bakso urat & bakso halus
+      const tray1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.38), trayMat);
+      tray1.position.set(-0.76, 1.06, -0.08);
+      cart.add(tray1);
+      for (const [bx, by, bz, r] of [
+        [-0.86, 1.11, -0.14, 0.055], [-0.74, 1.11, -0.14, 0.052], [-0.64, 1.11, -0.12, 0.05],
+        [-0.82, 1.11, 0.0, 0.05], [-0.7, 1.11, 0.01, 0.06], [-0.76, 1.18, -0.07, 0.062]
+      ]) {
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), baksoBallMat);
+        ball.position.set(bx, by, bz);
+        cart.add(ball);
+      }
+
+      // Gundukan Mie Kuning & Bihun + Sawi Hijau + Tahu Bakso
+      const miePile = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), noodleMat);
+      miePile.scale.set(1.2, 0.65, 1.0);
+      miePile.position.set(-0.26, 1.11, -0.1);
+      cart.add(miePile);
+
+      const sawiPile = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), sawiMat);
+      sawiPile.scale.set(1.1, 0.55, 1.1);
+      sawiPile.position.set(0.12, 1.1, -0.1);
+      cart.add(sawiPile);
+
+      // Rak tengah etalase: Tahu bakso + Tumpukan Mangkok Ayam Jago (putih bergaris merah!)
+      for (let ti = 0; ti < 3; ti++) {
+        const tahu = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.1), tahuMat);
+        tahu.position.set(-0.82 + ti * 0.13, 1.49, -0.08);
+        cart.add(tahu);
+      }
+      const bowlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 });
+      const bowlStripeMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.35 });
+      for (let b = 0; b < 5; b++) {
+        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 0.065, 14), bowlMat);
+        bowl.position.set(-0.14, 1.49 + b * 0.048, -0.08);
+        cart.add(bowl);
+        const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.008, 6, 14), bowlStripeMat);
+        stripe.rotation.x = Math.PI / 2;
+        stripe.position.set(-0.14, 1.505 + b * 0.048, -0.08);
+        cart.add(stripe);
+      }
+
+      // Toples Kerupuk Kaca Bulat di atas atap rak gerobak!
+      const jarGlass = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 0.32, 14),
+        new THREE.MeshPhysicalMaterial({ color: '#f8fafc', roughness: 0.12, transparent: true, opacity: 0.45 })
+      );
+      jarGlass.position.set(-0.72, 2.1, -0.05);
+      cart.add(jarGlass);
+      const jarLid = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.145, 0.145, 0.045, 14),
+        new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.4 })
+      );
+      jarLid.position.set(-0.72, 2.28, -0.05);
+      cart.add(jarLid);
+      const kerupukFill = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, 0.22, 10),
+        new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.85 })
+      );
+      kerupukFill.position.set(-0.72, 2.06, -0.05);
+      cart.add(kerupukFill);
+
+      // === DANDANG KUAH BAKSO STAINLESS + KUAH HANGAT + SENDOK KUAH + KEPULAN UAP PANAS! ===
+      const dandang = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.46, 22), stainlessMat);
+      dandang.position.set(0.72, 1.24, -0.04);
+      dandang.castShadow = true;
+      cart.add(dandang);
+      const brothSurface = new THREE.Mesh(
+        new THREE.CircleGeometry(0.28, 18),
+        new THREE.MeshStandardMaterial({ color: '#b45309', emissive: '#92400e', emissiveIntensity: 0.35, roughness: 0.15 })
+      );
+      brothSurface.rotation.x = -Math.PI / 2;
+      brothSurface.position.set(0.72, 1.465, -0.04);
+      cart.add(brothSurface);
+      const ladleHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.44, 8), stainlessMat);
+      ladleHandle.position.set(0.84, 1.56, 0.06);
+      ladleHandle.rotation.z = -0.45;
+      cart.add(ladleHandle);
+
+      // 4 Kepulan Uap Kuah Panas yang terus naik pelan!
+      this.steamPuffs = [];
+      for (let i = 0; i < 4; i++) {
+        const spMat = new THREE.MeshBasicMaterial({
+          color: '#ffffff',
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false
+        });
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), spMat);
+        puff.position.set(0.72, 1.5 + i * 0.16, -0.04);
+        puff.userData.baseX = 0.72;
+        cart.add(puff);
+        this.steamPuffs.push(puff);
+      }
+
+      // Deretan Botol Bumbu (Sambal Merah, Kecap Hitam, Saos Oranye, Cuka Bening) di depan meja racik!
+      const bottles = [
+        [0.06, '#dc2626', 0.16],
+        [0.16, '#1c1917', 0.18],
+        [0.26, '#ea580c', 0.17],
+        [0.36, '#e2e8f0', 0.15]
+      ];
+      for (const [bx, col, bh] of bottles) {
+        const bt = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.032, 0.034, bh, 10),
+          new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
+        );
+        bt.position.set(bx, 1.04 + bh * 0.5, 0.34);
+        cart.add(bt);
+      }
+
+      // Stiker Banner Depan Gerobak + Banner Samping Kiri (Terlihat langsung lewat jendela kaca dari trotoar!)
+      const cartBannerTex = getSignboardTexture('BAKSO RAKA', 'SPESIAL URAT • DAGING • MIE AYAM', '#7f1d1d', '#fef9c3', '#facc15');
+      const cartBannerFront = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.05, 0.56),
+        new THREE.MeshStandardMaterial({ map: cartBannerTex, roughness: 0.4 })
+      );
+      cartBannerFront.position.set(0, 0.54, 0.49);
+      cart.add(cartBannerFront);
+
+      const cartBannerSide = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.84, 0.52),
+        new THREE.MeshStandardMaterial({ map: cartBannerTex, roughness: 0.4 })
+      );
+      cartBannerSide.rotation.y = -Math.PI / 2;
+      cartBannerSide.position.set(-1.15, 0.54, 0);
+      cart.add(cartBannerSide);
+      g.add(cart);
+
+      // ==================== 8 MEJA MAKAN & 16+ KURSI/BANGKU LENGKAP DI DALAM KIOS LUAS! ====================
+      // 6 meja aktif pelanggan + 2 meja tambahan di sepanjang jendela selatan (total 8 meja makan!)
+      const allTableCoords = [
+        [-3.2, 4.9],  // Meja 1 (aktif) -> world (11.8, 52.9)
+        [1.8, -0.7],  // Meja 2 (aktif) -> world (16.8, 47.3)
+        [4.0, 4.9],   // Meja 3 (aktif) -> world (19.0, 52.9)
+        [-1.2, -0.7], // Meja 4 (aktif) -> world (13.8, 47.3)
+        [4.6, -0.7],  // Meja 5 (aktif) -> world (19.6, 47.3)
+        [0.4, 4.9],   // Meja 6 (aktif) -> world (15.4, 52.9)
+        [-1.6, 6.9],  // Meja 7 (tambahan jendela selatan)
+        [2.6, 6.9]    // Meja 8 (tambahan jendela selatan)
+      ];
+      const tissueMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.45 });
+      const caddyMat = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.5 });
+      const miniKecapMat = new THREE.MeshStandardMaterial({ color: '#1c1917', roughness: 0.35 });
+      const miniSaosMat = new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.35 });
+      const chairSeatMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.58 });
+
+      for (const [tx, tz] of allTableCoords) {
+        const tg = new THREE.Group();
+        tg.position.set(tx, 0.1, tz);
+        tg.add(createContactShadowMesh(2.2, 1.35, 0.42));
+
+        // Daun meja kayu mengilap + 4 kaki meja
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.07, 0.86), this.woodFurnitureMat);
+        top.position.y = 0.76;
+        top.castShadow = true;
+        top.receiveShadow = true;
+        tg.add(top);
+
+        for (const [lx, lz] of [[-0.5, -0.34], [0.5, -0.34], [-0.5, 0.34], [0.5, 0.34]]) {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.03, 0.74, 8), this.woodFurnitureMat);
+          leg.position.set(lx, 0.37, lz);
+          tg.add(leg);
+        }
+
+        // Perlengkapan di atas tiap meja: kotak tisu merah, wadah kecap + saos!
+        const tissueBox = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.09, 0.12), tissueMat);
+        tissueBox.position.set(-0.34, 0.84, -0.2);
+        tg.add(tissueBox);
+        const caddy = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.1), caddyMat);
+        caddy.position.set(-0.1, 0.825, -0.22);
+        tg.add(caddy);
+        const mk = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.13, 8), miniKecapMat);
+        mk.position.set(-0.13, 0.89, -0.22);
+        tg.add(mk);
+        const ms = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.022, 0.13, 8), miniSaosMat);
+        ms.position.set(-0.07, 0.89, -0.22);
+        tg.add(ms);
+
+        // Bangku kayu di KEDUA SISI (timur & barat meja) + sandaran kursi agar ramai & autentik!
+        for (const side of [1, -1]) {
+          const bench = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.92), chairSeatMat);
+          bench.position.set(side * 0.84, 0.44, 0);
+          bench.castShadow = true;
+          tg.add(bench);
+
+          // Sandaran kursi kayu
+          const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.92), chairSeatMat);
+          backrest.position.set(side * 1.01, 0.66, 0);
+          backrest.castShadow = true;
+          tg.add(backrest);
+
+          for (const [blx, blz] of [[-0.14, -0.38], [0.14, -0.38], [-0.14, 0.38], [0.14, 0.38]]) {
+            const bleg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.02, 0.44, 6), darkWoodTrim);
+            bleg.position.set(side * 0.84 + blx, 0.22, blz);
+            tg.add(bleg);
+          }
+        }
+
+        g.add(tg);
+      }
+
+      // Kulkas Minuman Dingin (Showcase Es Teh / Es Jeruk) di sudut kanan belakang Kios!
+      const fridge = new THREE.Group();
+      fridge.position.set(5.85, 0.1, 6.85);
+      const fridgeBody = new THREE.Mesh(
+        new THREE.BoxGeometry(0.72, 1.88, 0.78),
+        new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.32, metalness: 0.18 })
+      );
+      fridgeBody.position.y = 0.94;
+      fridgeBody.castShadow = true;
+      fridge.add(fridgeBody);
+      const fridgeGlass = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.64, 1.32),
+        new THREE.MeshStandardMaterial({ color: '#bae6fd', emissive: '#38bdf8', emissiveIntensity: 0.42, roughness: 0.15 })
+      );
+      fridgeGlass.rotation.y = -Math.PI / 2;
+      fridgeGlass.position.set(-0.37, 1.08, 0);
+      fridge.add(fridgeGlass);
+      const fridgeHeader = new THREE.Mesh(
+        new THREE.BoxGeometry(0.74, 0.24, 0.8),
+        new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#b91c1c', emissiveIntensity: 0.35 })
+      );
+      fridgeHeader.position.y = 1.82;
+      fridge.add(fridgeHeader);
+      g.add(fridge);
+
+      // Dekorasi Pos Ronda (Aktif khusus Jalur A Malam 4A & 5A: papan jadwal ronda & kentongan bambu di pilar depan trotoar!)
+      const kentongan = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.12, 0.95, 12),
+        new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.75 })
+      );
+      kentongan.position.set(-7.82, 2.0, 1.45);
+      this.rondaDecorGroup.add(kentongan);
+
+      const rondaSignTex = getSignboardTexture('POS RONDA WARGA RT 04', 'JAGA MALAM BERSAMA • KIOS RAKA', '#14532d', '#fef9c3', '#facc15');
+      const rondaSign = new THREE.Mesh(
+        new THREE.BoxGeometry(0.14, 0.78, 2.5),
+        new THREE.MeshStandardMaterial({ map: rondaSignTex })
+      );
+      rondaSign.position.set(-7.85, 3.35, 2.8);
+      this.rondaDecorGroup.add(rondaSign);
+      this.rondaDecorGroup.visible = false;
+      g.add(this.rondaDecorGroup);
+
+      // Sorot Volumetric Cahaya Lampu Hangat di Dalam Kios!
+      const garageBeamGeo = new THREE.ConeGeometry(3.6, 3.4, 18, 1, true);
+      const garageBeam = new THREE.Mesh(garageBeamGeo, createVolumetricBeamMaterial('#ffbe6b', 0.14));
+      garageBeam.position.set(2.2, 1.85, 4.4);
       g.add(garageBeam);
 
-      // Berkas Sinar Matahari Senja (Volumetric Golden Sunset Shaft) masuk ke halaman garasi!
-      const sunsetGeo = new THREE.ConeGeometry(3.8, 9.5, 16, 1, true);
-      const sunsetRay = new THREE.Mesh(sunsetGeo, createVolumetricBeamMaterial('#ffd085', 0.15));
-      sunsetRay.position.set(-6.5, 4.2, 2.2);
+      // Berkas Sinar Matahari Senja (Volumetric Golden Sunset Shaft) masuk ke depan Koridor Kios!
+      const sunsetGeo = new THREE.ConeGeometry(3.4, 9.0, 16, 1, true);
+      const sunsetRay = new THREE.Mesh(sunsetGeo, createVolumetricBeamMaterial('#ffd085', 0.13));
+      sunsetRay.position.set(-5.8, 4.2, 3.2);
       sunsetRay.rotation.z = -0.68;
       g.add(sunsetRay);
       this.sunsetShafts.push(sunsetRay);
 
-      const fNorth = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.6, 5.2), this.fenceMat);
-      fNorth.position.set(-7.6, 0.8, -5.8);
+      // Pagar utara dipendekkan agar jalur keluar Motor (z=44.2) 100% lega ke Jl. Yudistira!
+      const fNorth = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.6, 3.0), this.fenceMat);
+      fNorth.position.set(-7.6, 0.8, -7.2);
       g.add(fNorth);
-      this._addBoxCollider(L.x - 7.6, L.z - 5.8, 0.35, 2.6, false, 'Pagar Garasi');
-      this._addNumberPlate(g, '17', -7.85, 1.22, -3.6, -Math.PI / 2);
-
-      const signTex = getSignboardTexture('GARASI & RENTAL HENDRA', 'JL. YUDISTIRA NO. 17', '#1e293b', '#fef3c7', '#f59e0b');
-      const signBoard = new THREE.Mesh(
-        new THREE.BoxGeometry(0.14, 1.05, 3.4),
-        new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.45 })
-      );
-      signBoard.position.set(-8.0, 4.05, 2.8);
-      g.add(signBoard);
+      this._addBoxCollider(L.x - 7.6, L.z - 7.2, 0.35, 1.5, false, 'Pagar Warung');
+      this._addNumberPlate(g, '17', -7.85, 1.22, -6.1, -Math.PI / 2);
 
       this.worldGroup.add(g);
     }
@@ -872,14 +1513,19 @@ export class WorldBuilder {
       balcony.position.set(0, 3.0, -3.8);
       g.add(balcony);
 
+      // Lantai Carport Semen di samping timur Kos Raka untuk parkir Mobil (H 1998 HN)!
+      const kosCarport = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.08, 6.8), this.concreteDrivewayMat);
+      kosCarport.position.set(6.8, 0.04, -1.5);
+      kosCarport.receiveShadow = true;
+      g.add(kosCarport);
+
       const door = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.05, 0.1), this.woodFurnitureMat);
-      door.position.set(1.1, 1.025, -3.4);
-      door.rotation.y = 0.55;
+      door.position.set(1.1, 1.025, -3.35);
       g.add(door);
 
       this._addNumberPlate(g, '13B', -2.5, 1.6, -3.36, Math.PI);
-      const signTex = getSignboardTexture('KOS PUTRI MELATI', 'GG. MELATI NO. 13B', '#3f6212', '#fefce8', '#bef264');
-      const sign = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.7, 0.1), new THREE.MeshStandardMaterial({ map: signTex }));
+      const signTex = getSignboardTexture('KOS MELATI • KAMAR RAKA', 'GG. MELATI NO. 13B', '#14532d', '#fefce8', '#bef264');
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.7, 0.1), new THREE.MeshStandardMaterial({ map: signTex }));
       sign.position.set(0, 4.3, -3.36);
       g.add(sign);
 
@@ -958,6 +1604,29 @@ export class WorldBuilder {
       const redCone = new THREE.Mesh(new THREE.ConeGeometry(2.6, 4.2, 16, 1, true), createVolumetricBeamMaterial('#ff4d2e', 0.2));
       redCone.position.set(0, 2.4, -6.8);
       g.add(redCone);
+
+      // Barang rampasan & motor gelap di depan/samping gudang (aktif pada Jalur B Malam 4B & 5B — tanpa darah!)
+      const lootCrate = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.85, 1.0), this.woodFurnitureMat);
+      lootCrate.position.set(-4.2, 0.425, -6.9);
+      this.warehouseLootGroup.add(lootCrate);
+
+      const bagMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.75 });
+      for (const [bx, bz] of [[-3.1, -6.8], [-2.5, -7.1], [-4.8, -7.2]]) {
+        const bag = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), bagMat);
+        bag.scale.set(1.2, 0.8, 1.0);
+        bag.position.set(bx, 0.24, bz);
+        this.warehouseLootGroup.add(bag);
+      }
+      const lootMoto = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.88, 1.75),
+        new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.4, metalness: 0.5 })
+      );
+      lootMoto.position.set(3.8, 0.48, -7.0);
+      lootMoto.rotation.y = 0.35;
+      this.warehouseLootGroup.add(lootMoto);
+
+      this.warehouseLootGroup.visible = false;
+      g.add(this.warehouseLootGroup);
 
       this.worldGroup.add(g);
     }

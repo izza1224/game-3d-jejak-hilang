@@ -620,26 +620,292 @@ export function getMissingPosterTexture() {
   ctx.fillStyle = '#991b1b';
   ctx.fillRect(8, 10, 144, 34);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 18px sans-serif';
+  ctx.font = 'bold 16px sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('ORANG HILANG', 80, 33);
+  ctx.fillText('WASPADA BEGAL', 80, 33);
 
-  ctx.fillStyle = '#27272a';
-  ctx.fillRect(36, 54, 88, 92);
-  ctx.fillStyle = '#52525b';
-  ctx.beginPath();
-  ctx.arc(80, 86, 20, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillRect(54, 110, 52, 34);
+  ctx.fillStyle = '#1f2937';
+  ctx.fillRect(28, 56, 104, 86);
+  ctx.fillStyle = '#facc15';
+  ctx.font = 'bold 42px sans-serif';
+  ctx.fillText('!', 80, 114);
 
   ctx.fillStyle = '#18181b';
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('HENDRA (46 TH)', 80, 168);
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('HATI-HATI MALAM HARI', 80, 166);
   ctx.font = '11px sans-serif';
-  ctx.fillText('Terakhir di Jl. Yudistira', 80, 186);
-  ctx.fillText('Hub: 0812-XXXX-991', 80, 203);
+  ctx.fillText('Hindari Jalan Sepi', 80, 185);
+  ctx.fillText('Info Ronda: RT 04', 80, 203);
 
   const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cache.set(key, tex);
+  return tex;
+}
+
+// Banner Spanduk Utama Kios Warung Bakso Raka (1024x256 - bergambar mangkok bakso ngebul & tipografi khas warung Indonesia!)
+export function getWarungBaksoBannerTexture() {
+  const key = 'warung_bakso_main_banner';
+  if (cache.has(key)) return cache.get(key);
+
+  const c = makeCanvas(1024, 256);
+  const ctx = c.getContext('2d');
+
+  // Latar belakang merah marun gradasi hangat khas spanduk bakso nusantara
+  const bg = ctx.createLinearGradient(0, 0, 1024, 256);
+  bg.addColorStop(0, '#7f1d1d');
+  bg.addColorStop(0.5, '#b91c1c');
+  bg.addColorStop(1, '#7f1d1d');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 256);
+
+  // Bingkai kuning emas & krem ganda
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 1004, 236);
+  ctx.strokeStyle = '#fef3c7';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(22, 22, 980, 212);
+
+  // Pita hijau bawah untuk daftar menu
+  ctx.fillStyle = '#14532d';
+  ctx.fillRect(24, 174, 976, 58);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(24, 172, 976, 4);
+
+  // Ilustrasi Mangkok Bakso Panas di sisi kiri (rapi di x=106, tidak menyentuh tulisan judul!)
+  const bx = 106;
+  const by = 104;
+  ctx.fillStyle = '#fef3c7';
+  ctx.beginPath();
+  ctx.arc(bx, by - 4, 56, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Kuah & bakso di dalam mangkok
+  ctx.fillStyle = '#d97706';
+  ctx.beginPath();
+  ctx.ellipse(bx, by - 6, 38, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sawi hijau & mie kuning
+  ctx.fillStyle = '#16a34a';
+  ctx.beginPath();
+  ctx.ellipse(bx - 18, by - 9, 12, 6, -0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.ellipse(bx + 17, by - 8, 12, 6, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 4 Butir Bakso (1 besar urat + 3 kecil)
+  const balls = [
+    [bx - 3, by - 14, 12, '#78716c'],
+    [bx + 14, by - 11, 8.5, '#a8a29e'],
+    [bx - 17, by - 10, 8.5, '#8c837a'],
+    [bx + 5, by - 5, 7.5, '#9ca3af']
+  ];
+  for (const [mx, my, r, col] of balls) {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(mx, my, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.arc(mx - r * 0.3, my - r * 0.3, r * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Badan mangkok keramik putih bergaris merah
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(bx, by - 4, 38, 0, Math.PI);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(bx - 36, by + 1);
+  ctx.lineTo(bx + 36, by + 1);
+  ctx.stroke();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillRect(bx - 16, by + 32, 32, 7);
+
+  // Kepulan uap panas di atas bakso
+  ctx.strokeStyle = '#b45309';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (const sx of [bx - 13, bx, bx + 13]) {
+    ctx.beginPath();
+    ctx.moveTo(sx, by - 26);
+    ctx.quadraticCurveTo(sx - 5, by - 36, sx + 2, by - 46);
+    ctx.stroke();
+  }
+
+  // Judul Utama "WARUNG BAKSO RAKA" (rapi di zona tengah x=514 dengan maxWidth aman agar 0 tumpang tindih!)
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 54px sans-serif';
+  ctx.fillStyle = '#3b0707';
+  ctx.fillText('WARUNG BAKSO RAKA', 517, 78, 650);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillText('WARUNG BAKSO RAKA', 514, 74, 650);
+
+  // Subjudul & Alamat
+  ctx.font = 'bold 23px sans-serif';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText('KUAH GURIH ASLI  •  JL. YUDISTIRA NO. 17', 514, 132, 650);
+
+  // Lencana kanan (Buka Sore & Antar Motor — muat rapi dengan padding!)
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(862, 38, 128, 118);
+  ctx.strokeStyle = '#451a03';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(862, 38, 128, 118);
+  ctx.fillStyle = '#7f1d1d';
+  ctx.font = '900 19px sans-serif';
+  ctx.fillText('BUKA SORE', 926, 68, 116);
+  ctx.font = 'bold 19px sans-serif';
+  ctx.fillStyle = '#14532d';
+  ctx.fillText('16:30 WIB', 926, 98, 116);
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillStyle = '#451a03';
+  ctx.fillText('TERIMA ANTAR', 926, 130, 116);
+
+  // Baris Menu di pita hijau bawah (dengan maxWidth=930 agar tidak pernah terpotong di kiri/kanan!)
+  ctx.fillStyle = '#fef9c3';
+  ctx.font = 'bold 21px sans-serif';
+  ctx.fillText('BAKSO BIASA 15K  •  BAKSO BESAR 20K  •  BAKSO DAGING 22K  •  MIE AYAM BAKSO 18K', 512, 204, 930);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cache.set(key, tex);
+  return tex;
+}
+
+// Banner Berdiri / Neon Box Pinggir Jalan (320x512)
+export function getWarungVerticalBannerTexture() {
+  const key = 'warung_bakso_vertical_banner';
+  if (cache.has(key)) return cache.get(key);
+
+  const c = makeCanvas(320, 512);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#991b1b';
+  ctx.fillRect(0, 0, 320, 512);
+  ctx.strokeStyle = '#facc15';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, 300, 492);
+
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(22, 24, 276, 62);
+  ctx.fillStyle = '#7f1d1d';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '900 30px sans-serif';
+  ctx.fillText('WARUNG BAKSO', 160, 56);
+
+  ctx.fillStyle = '#fef08a';
+  ctx.font = '900 54px sans-serif';
+  ctx.fillText('RAKA', 160, 132);
+
+  // Ikon mangkok besar tengah
+  ctx.fillStyle = '#fef3c7';
+  ctx.beginPath();
+  ctx.arc(160, 232, 62, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#b45309';
+  ctx.beginPath();
+  ctx.ellipse(160, 224, 42, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  for (const [mx, my, r] of [[146, 218, 12], [172, 218, 11], [159, 210, 13]]) {
+    ctx.fillStyle = '#78716c';
+    ctx.beginPath();
+    ctx.arc(mx, my, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(160, 226, 42, 0, Math.PI);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(120, 232);
+  ctx.lineTo(200, 232);
+  ctx.stroke();
+
+  ctx.fillStyle = '#14532d';
+  ctx.fillRect(24, 314, 272, 130);
+  ctx.fillStyle = '#fef9c3';
+  ctx.font = 'bold 21px sans-serif';
+  ctx.fillText('• Bakso Biasa', 160, 342);
+  ctx.fillText('• Bakso Besar', 160, 372);
+  ctx.fillText('• Bakso Daging', 160, 402);
+  ctx.fillText('• Mie Ayam Bakso', 160, 432);
+
+  ctx.fillStyle = '#facc15';
+  ctx.font = '900 22px sans-serif';
+  ctx.fillText('NO. 17 • BUKA SORE', 160, 476);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cache.set(key, tex);
+  return tex;
+}
+
+// Papan Daftar Menu & Harga di Dinding Dalam Kios (512x320)
+export function getWarungMenuBoardTexture() {
+  const key = 'warung_bakso_menu_board';
+  if (cache.has(key)) return cache.get(key);
+
+  const c = makeCanvas(512, 320);
+  const ctx = c.getContext('2d');
+
+  ctx.fillStyle = '#17392e';
+  ctx.fillRect(0, 0, 512, 320);
+  ctx.strokeStyle = '#eab308';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(10, 10, 492, 300);
+
+  ctx.fillStyle = '#facc15';
+  ctx.textAlign = 'center';
+  ctx.font = '900 30px sans-serif';
+  ctx.fillText('DAFTAR MENU WARUNG BAKSO RAKA', 256, 52);
+
+  ctx.strokeStyle = 'rgba(250, 204, 21, 0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(32, 72);
+  ctx.lineTo(480, 72);
+  ctx.stroke();
+
+  const items = [
+    ['1. Bakso Biasa', 'Rp 15.000'],
+    ['2. Bakso Besar', 'Rp 20.000'],
+    ['3. Bakso Daging', 'Rp 22.000'],
+    ['4. Mie Ayam Bakso', 'Rp 18.000']
+  ];
+  ctx.font = 'bold 24px sans-serif';
+  items.forEach(([name, price], i) => {
+    const y = 114 + i * 42;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#fef3c7';
+    ctx.fillText(name, 42, y);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(price, 470, y);
+  });
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#bbf7d0';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.fillText('Bisa Request: Tidak Pedas • Tanpa Kecap • Kuah Banyak', 256, 286);
+
+  const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   cache.set(key, tex);
   return tex;

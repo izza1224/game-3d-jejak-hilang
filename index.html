@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#162e26" />
-  <title>JEJAK HILANG 3D — Episode 1: Garasi No. 17</title>
+  <title>JEJAK HILANG 3D — Warung Bakso Raka</title>
   <link rel="stylesheet" href="./src/style.css" />
   <script type="importmap">
     {
@@ -36,18 +36,18 @@
   <!-- ================= LAYAR MENU UTAMA (TITLE SCREEN) ================= -->
   <section id="title-screen" class="overlay-screen">
     <div class="title-card">
-      <div class="episode-pill">VERSI 1 • PBR &amp; HIGH-POLY • THREE.JS + OPENSTREETMAP</div>
+      <div class="episode-pill">VERSI 1 • 5 MALAM MISTERI • THREE.JS + OPENSTREETMAP</div>
       <h1 class="game-title">JEJAK HILANG 3D</h1>
-      <h2 class="game-subtitle">EPISODE 1: MISTERI GARASI NO. 17</h2>
+      <h2 class="game-subtitle">WARUNG BAKSO RAKA • DISTRIK YUDISTIRA</h2>
       <p class="game-tagline">
-        Kelilingi kota yang hidup sejak sore keemasan dengan <strong>Motor &amp; Mobil</strong>,
-        dengarkan kesaksian warga ber-<strong>Voice Bahasa Indonesia</strong>, dan pecahkan misteri malam dalam
-        <strong>3 lapis pilihan bercabang</strong>.
+        Buka <strong>Warung Bakso</strong> sejak sore senja, racik pesanan pelanggan &amp; antar naik <strong>Motor / Mobil</strong>,
+        lalu hadapi teror <strong>begal misterius</strong> sepanjang <strong>5 malam bercabang</strong>.
       </p>
 
       <div class="title-actions">
         <button id="btn-continue-last" class="btn-primary btn-gold hidden">▶ Lanjutkan Simpanan Terakhir</button>
-        <button id="btn-new-game" class="btn-primary">🌅 Mulai Permainan Baru (16:30 Senja)</button>
+        <button id="btn-new-game" class="btn-primary">🌅 Mulai Permainan Baru (Malam 1 • 16:30)</button>
+        <button id="btn-open-night-select" class="btn-primary btn-gold hidden">🌙 Pilih Malam (Terbuka Setelah Tamat)</button>
         <div class="title-subrow">
           <button id="btn-open-load-title" class="btn-secondary">📂 Muat / Impor Save</button>
           <button id="btn-open-flowchart-title" class="btn-secondary">🌳 Bagan Alur Cerita</button>
@@ -71,6 +71,18 @@
       <div class="status-badge-row">
         <div id="hud-mode-badge" class="dark-pill">🚶 Jalan Kaki</div>
         <button id="btn-quick-save" class="quick-save-pill" title="Simpan Cepat (F5)">💾 Save</button>
+      </div>
+      <!-- Panel Warung Bakso: Uang, Bawaan Mangkok, & Antrean Pesanan + Bar Kesabaran -->
+      <div id="orders-hud-panel" class="orders-hud-panel hidden">
+        <div class="warung-stats-row">
+          <span id="hud-money-badge" class="money-pill">💰 Rp 50.000</span>
+          <span id="hud-shift-progress" class="shift-pill">🍜 0/1</span>
+        </div>
+        <div id="hud-carried-dish" class="carried-dish-bar hidden">
+          <span id="hud-carried-label">🥣 Membawa: Bakso Biasa</span>
+          <button id="btn-discard-dish" class="discard-dish-btn" title="Buang / Kosongkan Mangkok">✕</button>
+        </div>
+        <div id="orders-cards-list" class="orders-cards-list"></div>
       </div>
     </div>
 
@@ -107,9 +119,9 @@
     <div class="hud-bottom-left">
       <button id="btn-open-clues-quick" class="open-note-tag">Buka HP &amp; catatan ↗</button>
       <div class="mission-receipt-card">
-        <div id="hud-act-tag" class="receipt-act">BABAK 1 • SENJA DI YUDISTIRA</div>
-        <div id="hud-mission-title" class="receipt-title">Cek Catatan di Meja Garasi</div>
-        <div id="hud-mission-desc" class="receipt-desc">Baca surat yang ditinggalkan Paman Hendra di meja Garasi No. 17.</div>
+        <div id="hud-act-tag" class="receipt-act">MALAM 1 • BUKA PERDANA</div>
+        <div id="hud-mission-title" class="receipt-title">Buka Warung Bakso Raka</div>
+        <div id="hud-mission-desc" class="receipt-desc">Dekati Gerobak Bakso di halaman Warung No. 17 lalu tekan [E].</div>
       </div>
 
       <div id="touch-left-driving" class="touch-steer-row touch-only hidden">
@@ -158,7 +170,73 @@
     </div>
   </div>
 
-  <!-- ================= KOTAK DIALOG DENGAN VOICE BAHASA INDONESIA ================= -->
+  <!-- ================= MODAL MERACIK BAKSO 5 LANGKAH ================= -->
+  <div id="cooking-modal" class="modal-backdrop hidden">
+    <div class="cooking-card">
+      <div class="cooking-header">
+        <div>
+          <div class="cooking-badge">GEROBAK WARUNG BAKSO RAKA</div>
+          <h3 class="cooking-title">Racik Pesanan Bakso</h3>
+        </div>
+        <div class="cooking-header-actions">
+          <button id="btn-minimize-cooking" class="btn-secondary btn-small" title="Tutup sementara tanpa menghapus racikan untuk melihat nota">📝 Cek Nota</button>
+          <button id="btn-close-cooking" class="phone-close-pill" title="Batal & ulang dari awal">Ulang ✕</button>
+        </div>
+      </div>
+
+      <div id="cooking-orders-ref" class="cooking-orders-ref"></div>
+
+      <div id="cooking-stepper" class="cooking-stepper">
+        <span class="cook-step-pill" data-step="1">1. Wadah</span>
+        <span class="cook-step-pill" data-step="2">2. Isi</span>
+        <span class="cook-step-pill" data-step="3">3. Kuah</span>
+        <span class="cook-step-pill" data-step="4">4. Bumbu</span>
+        <span class="cook-step-pill" data-step="5">5. Sajikan</span>
+      </div>
+
+      <div id="cooking-step-body" class="cooking-step-body"></div>
+
+      <div class="cooking-footer">
+        <button id="btn-cook-prev" class="btn-secondary btn-small">← Kembali</button>
+        <div id="cooking-preview-pill" class="cooking-preview-pill">Pilih wadah dulu...</div>
+        <button id="btn-cook-next" class="btn-primary btn-small">Lanjut ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL REKAP TIDUR / AKHIR MALAM ================= -->
+  <div id="night-recap-overlay" class="modal-backdrop hidden">
+    <div class="recap-card">
+      <div id="recap-badge" class="episode-pill">🌙 MALAM 1 SELESAI • AUTO-SAVE TERSIMPAN</div>
+      <h3 id="recap-title" class="recap-title">Istirahat di Kos Melati 13B</h3>
+      <p id="recap-subtitle" class="recap-subtitle">Raka mengunci pintu kamar dan tidur pulas setelah hari pertama berjualan.</p>
+
+      <div class="recap-stats-grid">
+        <div class="recap-stat-box">
+          <small>Penjualan Malam Ini</small>
+          <strong id="recap-earnings">Rp 0</strong>
+        </div>
+        <div class="recap-stat-box">
+          <small>Total Tip Pelanggan</small>
+          <strong id="recap-tips">Rp 0</strong>
+        </div>
+        <div class="recap-stat-box">
+          <small>Pesanan Pas / Tepat</small>
+          <strong id="recap-perfect">0 / 0</strong>
+        </div>
+        <div class="recap-stat-box">
+          <small>Saldo Kas Warung</small>
+          <strong id="recap-total-money">Rp 50.000</strong>
+        </div>
+      </div>
+
+      <div class="recap-actions">
+        <button id="btn-recap-continue" class="btn-primary btn-gold">🌅 Bangun &amp; Lanjut Malam Berikutnya</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= KOTAK DIALOG ================= -->
   <div id="dialogue-overlay" class="dialogue-overlay hidden">
     <div class="dialogue-box">
       <div class="dialogue-top-bar">
@@ -212,7 +290,7 @@
             <span id="phone-app-icon" class="appbar-badge">💾</span>
             <div>
               <strong id="phone-header-title">Cloud Save &amp; Memori</strong>
-              <small id="phone-app-subtitle"> Tersambung • Garasi 17 OS</small>
+              <small id="phone-app-subtitle">Tersambung • Warung Bakso 17 OS</small>
             </div>
           </div>
           <button id="btn-close-phone" class="phone-close-pill" title="Simpan HP ke Saku">Tutup ✕</button>
@@ -261,7 +339,7 @@
             <div class="settings-list">
               <div class="setting-row">
                 <span>🗣️ Voice Dialog (ID)</span>
-                <button id="btn-toggle-voice" class="btn-secondary btn-small">Aktif</button>
+                <button id="btn-toggle-voice" class="btn-secondary btn-small">Nonaktif</button>
               </div>
               <div class="setting-col-box">
                 <span>🎙️ Gemini TTS Style Instruction (Opsional - Suara Seperti Aktor Asli)</span>
@@ -296,7 +374,7 @@
               </div>
               <div class="setting-row">
                 <span>🚗 Reset Kendaraan</span>
-                <button id="btn-rescue-vehicles" class="btn-secondary btn-small">Ke Garasi 17</button>
+                <button id="btn-rescue-vehicles" class="btn-secondary btn-small">Ke Warung 17</button>
               </div>
               <div class="setting-row">
                 <span>🏠 Layar Judul</span>
@@ -353,13 +431,31 @@
       <div id="ending-stats-bar" class="ending-stats-bar"></div>
 
       <div class="ending-actions">
-        <button id="btn-ending-reload-choice" class="btn-primary btn-gold">⏪ Muat Auto-Save (Coba Pilihan / Ending Lain)</button>
+        <button id="btn-ending-night-select" class="btn-primary btn-gold">🌙 Pilih Malam (Ulangi Malam / Jalur Lain)</button>
+        <button id="btn-ending-reload-choice" class="btn-secondary">⏪ Muat Auto-Save (Coba Pilihan / Ending Lain)</button>
         <button id="btn-ending-view-flowchart" class="btn-secondary">🌳 Lihat Bagan Alur Cerita</button>
         <button id="btn-ending-export-v2" class="btn-secondary">📋 Salin Kode Save untuk Versi 2</button>
         <button id="btn-ending-main-menu" class="btn-secondary">🏠 Menu Utama</button>
       </div>
     </div>
   </section>
+
+  <!-- ================= MODAL PILIH MALAM (TERBUKA SETELAH TAMAT) ================= -->
+  <div id="night-select-modal" class="modal-backdrop hidden">
+    <div class="night-select-card">
+      <div class="cooking-header">
+        <div>
+          <div class="cooking-badge">MODE BEBAS • TERBUKA SETELAH TAMAT</div>
+          <h3 class="cooking-title">🌙 Pilih Malam</h3>
+        </div>
+        <button id="btn-close-night-select" class="phone-close-pill">Tutup ✕</button>
+      </div>
+      <p class="night-select-desc">
+        Pilih malam atau jalur cabang yang ingin kamu mainkan ulang langsung dari sore pukul 16:30!
+      </p>
+      <div id="night-select-list" class="night-select-list"></div>
+    </div>
+  </div>
 
   <script type="module" src="./src/main.js"></script>
 </body>

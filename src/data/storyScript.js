@@ -1,639 +1,1660 @@
 import { STORY_LANDMARKS } from './osmMapData.js';
 
-// Struktur Bagan Alur Cerita (Story Flowchart) untuk dilacak & dibuka oleh pemain (ala Detroit: Become Human)
+// NASKAH BARU — WARUNG BAKSO RAKA (5 MALAM, JALUR A & JALUR B, 4 ENDING TANPA DARAH)
+// Tahap 1 aktif: Tutorial buka warung, meracik 5 langkah, & melayani 1 pelanggan pertama (Bu Sari).
+// Tahap 2–6 akan melengkapi seluruh 6 pelanggan per malam, Malam 1–5, Jalur A/B, & Menu Pilih Malam!
+
 export const FLOWCHART_NODES = [
-  { id: 'node_act1_senja', tier: 1, title: 'Babak 1: Senja di Garasi No. 17', desc: 'Tiba pukul 16:30 & berkeliling mengenali Distrik Yudistira.' },
-  { id: 'node_act2_trunk', tier: 2, title: 'Babak 2: Rahasia Bagasi Mobil', desc: 'Menemukan HP rahasia Paman Hendra saat Maghrib tiba.' },
-  // Cabang Pilihan 1
-  { id: 'node_p1_A', tier: 3, title: 'Jalur 1A: Rekaman Dashcam Bengkel', desc: 'Memilih ke Bengkel Bang Jaka menyelamatkan SD Card Dashcam.' },
-  { id: 'node_p1_B', tier: 3, title: 'Jalur 1B: Kamar Kos Nadia 13B', desc: 'Memilih menembus Portal Gang Melati menuju kos saksi Nadia.' },
-  // Cabang Pilihan 2 (4 Jalur Investigasi Tengah Malam!)
-  { id: 'node_p2_A1', tier: 4, title: 'Jalur 2A-1: Tamu di Rumah Pak RT', desc: 'Mencari perlindungan ke Pak RT & memergoki bukti mencengangkan.' },
-  { id: 'node_p2_A2', tier: 4, title: 'Jalur 2A-2: Pengintaian Rumah No. 44', desc: 'Menyembunyikan mobil & menyelinap naik motor ke Rumah Kosong 44.' },
-  { id: 'node_p2_B1', tier: 4, title: 'Jalur 2B-1: Jejak Radio Rumah No. 44', desc: 'Menelusuri kunci Nadia lewat Gang Sadewa menuju Rumah Kosong 44.' },
-  { id: 'node_p2_B2', tier: 4, title: 'Jalur 2B-2: Linggis & Cadangan Cloud', desc: 'Kembali ke Garasi 17 menyiapkan linggis, mobil & cadangan bukti.' },
-  // Klimaks Babak 5
-  { id: 'node_act5_tkp', tier: 5, title: 'Babak 5: Gudang Tua Tepi Kanal', desc: 'Menemukan korban sekapan di Jl. Kali Semarang No. 99.' },
-  { id: 'node_p3_car', tier: 6, title: 'Pilihan 3A: Terobos Jalan Raya (Mobil)', desc: 'Mengangkut korban & bukti menerobos kepungan dengan Mobil.' },
-  { id: 'node_p3_motor', tier: 6, title: 'Pilihan 3B: Jalur Tikus Tanggul (Motor)', desc: 'Membawa bukti memotong portal tanggul sempit dengan Motor.' },
-  { id: 'node_p3_confront', tier: 6, title: 'Pilihan 3C: Negosiasi Berbahaya', desc: 'Mencoba menghadapi langsung komplotan di depan gudang.' },
-  // 4 Variasi Ending
-  { id: 'end_true_good', tier: 7, title: 'TRUE GOOD ENDING: Fajar di Perbatasan', desc: 'Korban selamat & bukti lengkap sampai ke polisi perbatasan.' },
-  { id: 'end_partial_good', tier: 7, title: 'PARTIAL GOOD ENDING: Saksi di Balik Kabut', desc: 'Lolos hidup-hidup, namun sebagian arsip gudang sempat dibakar.' },
-  { id: 'end_bad_framed', tier: 7, title: 'BAD ENDING 1: Kambing Hitam', desc: 'Dijebak komplotan kota sebagai pelaku di TKP.' },
-  { id: 'end_bad_missing', tier: 7, title: 'BAD ENDING 2: Garasi Kembali Kosong', desc: 'Tertangkap sedan hitam di tengah pelarian malam.' }
+  { id: 'node_malam1', tier: 1, title: 'Malam 1: Buka Perdana Warung Bakso', desc: 'Belajar meracik bakso, melayani warga, & mendengar peringatan rawan begal.' },
+  { id: 'node_malam2', tier: 2, title: 'Malam 2: Dicegat di Jalan Sepi', desc: 'Sepulang mengantar pesanan malam, Raka dicegat sosok begal dan kabur naik motor.' },
+  { id: 'node_malam3', tier: 3, title: 'Malam 3: Mata di Seberang Jalan', desc: 'Sosok misterius mengawasi warung bakso dari seberang jalan.' },
+  { id: 'node_jalur_A', tier: 4, title: 'Pilihan 1A: Ajak Warga Ronda', desc: 'Mengajak Pak RT & warga menjadikan warung sebagai pos ronda.' },
+  { id: 'node_jalur_B', tier: 4, title: 'Pilihan 1B: Selidiki Sendiri', desc: 'Diam-diam mencari jejak begal sendiri saat mengantar pesanan.' },
+  { id: 'node_malam4A', tier: 5, title: 'Malam 4A: Jadwal Ronda Bocor', desc: 'Antar bakso ke pos ronda warga & menyadari begal tahu jadwal ronda.' },
+  { id: 'node_malam4B', tier: 5, title: 'Malam 4B: Gudang Rampasan Kanal', desc: 'Membuntuti begal hingga menemukan motor & barang rampasan di gudang.' },
+  { id: 'node_malam5A', tier: 6, title: 'Malam 5A: Listrik Padam Total', desc: 'Listrik lingkungan padam dan begal mendatangi warung.' },
+  { id: 'node_malam5B', tier: 6, title: 'Malam 5B: Nota Tantangan Begal', desc: 'Menemukan nota tantangan dari si begal di warung.' },
+  { id: 'end_good_A', tier: 7, title: 'GOOD ENDING A: Kepungan Warga', desc: 'Begal terpojok & kabur meninggalkan rampasan. Pelanggan misterius berpesan esoknya.' },
+  { id: 'end_bad_A', tier: 7, title: 'BAD ENDING A: Mengejar di Kegelapan', desc: 'Raka terluka saat mengejar sendirian; warung tutup dengan nota "Besok saya datang lagi."' },
+  { id: 'end_good_B', tier: 7, title: 'GOOD ENDING B: Jebakan Pos Polisi', desc: 'Begal terpancing ke pos polisi & kabur meninggalkan rampasan. Pesan misterius keesokannya.' },
+  { id: 'end_bad_B', tier: 7, title: 'BAD ENDING B: Jebakan Gudang Kanal', desc: 'Raka terluka di gudang; warung tutup dengan nota "Besok saya datang lagi."' }
 ];
 
-// Artikel Berita Awal di Aplikasi HP "BeritaKota"
 export const INITIAL_NEWS = [
   {
-    id: 'news_1',
-    time: 'Hari Ini, 15:40',
-    title: 'Dua Warga Distrik Yudistira Dilaporkan Hilang dalam Sepekan',
-    body: 'Warga diimbau waspada saat melintas di sekitar Jl. Kali Semarang pada malam berkabut. Saksi sempat melihat sedan hitam tanpa plat nomor parkir dekat gudang lama.'
+    id: 'news_bakso_1',
+    time: 'Hari Ini, 15:30',
+    title: 'Warga Diimbau Waspada Saat Melintas Malam Hari di Distrik Yudistira',
+    body: 'Beberapa warga melaporkan adanya pengendara motor serba tertutup tanpa plat nomor yang kerap menghadang di jalanan sepi selepas jam sembilan malam.'
   },
   {
-    id: 'news_2',
-    time: 'Kemarin, 21:10',
-    title: 'Portal Gang Kampung Diperketat Mulai Sore Ini',
-    body: 'Pengurus RW memasang portal besi di mulut Gang Sadewa, Gang Melati, dan Jalur Tanggul. Hanya pejalan kaki dan pengendara sepeda motor yang dapat melintas.'
+    id: 'news_bakso_2',
+    time: 'Kemarin, 18:10',
+    title: 'Portal Gang Kampung Aktif di Gang Sadewa, Gang Melati, & Jalur Tanggul',
+    body: 'Pengurus RT memasang portal besi agar kendaraan roda empat tidak memotong lewat gang perumahan. Sepeda motor dan pejalan kaki tetap dapat melintas.'
   }
 ];
 
-// Pesan Chat Awal di Aplikasi HP "OteweChat"
 export const INITIAL_CHATS = [
   {
     sender: 'Ibu (Rumah)',
-    time: '16:25',
-    text: 'Raka, udah sampai di Garasi Paman Hendra? Tolong cek rumahnya ya Nak, HP Paman nggak aktif 2 hari ini. Ibu khawatir.'
+    time: '16:15',
+    text: 'Selamat ya Nak Raka, akhirnya Warung Bakso Raka buka hari ini! Jangan lupa istirahat kalau udah tutup, pulang langsung ke Kos Melati.'
   },
   {
     sender: 'Raka',
-    time: '16:28',
-    text: 'Baru sampai di Jl. Yudistira No. 17 Bu. Motor sama Mobil Paman masih lengkap di garasi, tapi orangnya nggak ada. Di meja ada surat catatan.'
+    time: '16:20',
+    text: 'Makasih Bu! Ini lagi siap-siap nyalain kompor kuah di Jl. Yudistira No. 17. Doain laris ya Bu!'
   }
 ];
 
-// Definisi Lengkap Seluruh Tahap Misi (5 Babak + 3 Lapis Percabangan)
-export const STORY_STAGES = {
-  act1_read_note: {
-    id: 'act1_read_note',
-    actTitle: 'BABAK 1 • SENJA DI YUDISTIRA',
-    flowchartNode: 'node_act1_senja',
-    targetHour: 16.5,
-    noteTitle: 'Cek Catatan di Meja Garasi',
-    noteDesc: 'Berjalanlah ke meja kerja di dalam Garasi No. 17 untuk membaca pesan yang ditinggalkan Paman Hendra.',
-    waypoint: { x: 13.4, z: 47.5, label: 'Meja Garasi No. 17' },
-    promptLabel: 'Baca Surat Paman Hendra',
-    requiredMode: 'any',
-    dialogue: [
-      { speaker: 'Catatan Paman Hendra', text: '"Raka, kalau kamu baca surat ini sore hari, tolong bantu Paman bereskan 3 urusan sambil kamu kenalan sama jalanan kota ini sebelum gelap."' },
-      { speaker: 'Catatan Paman Hendra', text: '"1) Ambil titipan makan malam di Warung Bu Sari (lewat Portal Gang Sadewa, enak pakai MOTOR). 2) Isi penuh bensin MOBIL di Bengkel Bang Jaka di Jl. Indraprasta. 3) Lapor diri ke Rumah Pak RT Darmawan No. 81 di Jl. Arjuna."' },
-      { speaker: 'Raka (Batin)', text: 'Tunggu... tulisan di baris paling bawah kok gemetar banget?! "Kalau sampai Maghrib Paman belum pulang, periksa kompartemen bawah BAGASI MOBIL. Jangan sampai orang luar lihat."' }
+// Pelanggan Malam 1 Penuh: 6 pelanggan (5 makan di tempat, 2-3 duduk bersamaan, + 1 pesanan antar naik Motor!)
+export const NIGHT1_CUSTOMERS = [
+  {
+    id: 'm1_c1_sari',
+    customerName: 'Bu Sari',
+    menuId: 'bakso_biasa',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 195,
+    appearance: { shirt: '#b45309', pants: '#451a03', headgear: 'hijab', headgearColor: '#d97706', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Bu Sari', text: 'Wah, beneran udah buka nih Mas Raka! Ibu pesan Bakso Biasa satu ya—jangan pedas, terus kuahnya agak banyak biar segar.' },
+      { speaker: 'Raka', text: 'Siap Bu Sari! Bakso Biasa, tidak pedas, kuah banyak. Sebentar ya Bu, saya racik di gerobak dulu!' }
     ],
-    addClue: {
-      id: 'clue_note_paman',
-      title: 'Surat Terburu-buru Paman Hendra',
-      desc: 'Meminta Raka mengenali 3 titik kota saat sore, dengan pesan rahasia memeriksa bagasi mobil saat Maghrib.'
-    },
-    nextStage: 'act1_warung_sari'
+    afterServeDialogue: [
+      { speaker: 'Bu Sari', text: 'Enak kuahnya, gurih banget Mas! Eh Mas Raka, nanti kalau jualan jangan sampai kemalaman banget ya. Hati-hati, di sini rawan begal.' },
+      { speaker: 'Raka', text: 'Begal, Bu? Di pinggir jalan besar begini masih sering kejadian?' },
+      { speaker: 'Bu Sari', text: 'Justru kalau udah lewat jam sembilan sepi banget, Mas. Orangnya selalu pakai helm gelap sama masker, nggak pernah ada yang lihat mukanya. Pokoknya hati-hati ya.' }
+    ]
   },
+  {
+    id: 'm1_c2_dimas',
+    customerName: 'Mas Dimas',
+    menuId: 'bakso_besar',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 185,
+    appearance: { shirt: '#2563eb', pants: '#1e293b', headgear: 'hair', isFemale: false },
+    orderDialogue: [
+      { speaker: 'Mas Dimas', text: 'Sore Mas! Akhirnya ada warung bakso dekat kos. Aku pesan Bakso Besar satu, pedas ya, kecap sama kuah standar aja.' },
+      { speaker: 'Raka', text: 'Oke Mas Dimas, Bakso Besar pedas satu. Ditunggu sebentar ya!' }
+    ],
+    afterServeDialogue: [
+      { speaker: 'Mas Dimas', text: 'Mantap uratnya kerasa! Ngomong-ngomong Mas Raka ngekos di Gang Melati juga ya? Kalau pulang malam lewat gang itu penerangannya agak redup, kencengin aja dikit.' }
+    ]
+  },
+  {
+    id: 'm1_c3_rina',
+    customerName: 'Mbak Rina',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: true,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 185,
+    appearance: { shirt: '#be185d', pants: '#1f2937', headgear: 'hijab', headgearColor: '#f472b6', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Mbak Rina', text: 'Mas Raka, Mie Ayam Bakso satu dong. Aku lagi nggak kuat pedas, jadi tidak pedas dan tanpa kecap ya.' },
+      { speaker: 'Raka', text: 'Siap Mbak Rina! Mie Ayam Bakso, tidak pedas, tanpa kecap.' }
+    ],
+    afterServeDialogue: [
+      { speaker: 'Mbak Rina', text: 'Makasih Mas! Eh bener kata Bu Sari tadi, minggu kemarin tetanggaku pernah dipepet motor hitam pas pulang kerja malam. Untung dia sempat ngebut ke jalan ramai.' }
+    ]
+  },
+  {
+    id: 'm1_c4_jaka_antar',
+    customerName: 'Bang Jaka (Bengkel)',
+    menuId: 'bakso_daging',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: true,
+    deliveryPoint: {
+      x: STORY_LANDMARKS.bengkel_jaka.interactX,
+      z: STORY_LANDMARKS.bengkel_jaka.interactZ,
+      label: 'Bengkel Bang Jaka (Jl. Indraprasta 52)'
+    },
+    maxPatience: 230,
+    afterServeDialogue: [
+      { speaker: 'Bang Jaka', text: 'Wuih cepat juga antarnya, masih ngebul nih Bakso Dagingnya! Makasih banyak ya Raka!' },
+      { speaker: 'Raka', text: 'Sama-sama Bang Jaka! Sekalian kenalan sama jalanan sekitar sini.' },
+      { speaker: 'Bang Jaka', text: 'Sip, motor kamu tarikannya enak tuh. Tapi kalau udah malam beneran waspada ya, Ka. Si begal di sini motornya tanpa plat, lincah banget motong lewat gang.' }
+    ]
+  },
+  {
+    id: 'm1_c5_harno',
+    customerName: 'Pak Harno',
+    menuId: 'bakso_biasa',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 185,
+    appearance: { shirt: '#047857', pants: '#334155', headgear: 'peci', wearsSarung: true },
+    orderDialogue: [
+      { speaker: 'Pak Harno', text: 'Sore menjelang magrib gini paling cocok makan anget-anget. Bakso Biasa satu Mas, pedas ya, tapi tanpa kecap.' },
+      { speaker: 'Raka', text: 'Baik Pak Harno, Bakso Biasa pedas tanpa kecap segera meluncur!' }
+    ],
+    afterServeDialogue: [
+      { speaker: 'Pak Harno', text: 'Josss kuah beningnya! Nanti kalau tutup warung jangan lupa cek kunci gembok gerobak ya, Mas.' }
+    ]
+  },
+  {
+    id: 'm1_c6_pakrt',
+    customerName: 'Pak RT Darmawan',
+    menuId: 'bakso_besar',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 195,
+    appearance: { shirt: '#7c2d12', pants: '#1e293b', headgear: 'peci', isFemale: false },
+    orderDialogue: [
+      { speaker: 'Pak RT Darmawan', text: 'Halo Mas Raka, selamat datang dan selamat buka usaha di RT kita! Saya pesan Bakso Besar satu, tidak pedas, kuah banyak ya.' },
+      { speaker: 'Raka', text: 'Terima kasih banyak Pak RT! Siap, saya racikkan yang paling mantap buat Bapak.' }
+    ],
+    afterServeDialogue: [
+      { speaker: 'Pak RT Darmawan', text: 'Wah, layak jadi langganan warga ini mah! Eh, Mas Raka sudah dengar dari warga soal gangguan begal belakangan ini?' },
+      { speaker: 'Raka', text: 'Iya Pak, tadi Bu Sari sama Bang Jaka sempat cerita. Katanya belum ada yang tahu pelakunya siapa ya?' },
+      { speaker: 'Pak RT Darmawan', text: 'Betul, Mas. Orangnya nggak pernah buka helm dan selalu tahu kapan jalanan lagi sepi. Malam ini kalau sudah beres, langsung pulang ke Kos Melati ya. Kalau butuh apa-apa, kabari saya.' }
+    ]
+  }
+];
 
-  act1_warung_sari: {
-    id: 'act1_warung_sari',
-    actTitle: 'BABAK 1 • MENGENALI KOTA (1/3)',
-    flowchartNode: 'node_act1_senja',
-    targetHour: 16.85,
-    noteTitle: 'Mampir ke Warung Bu Sari',
-    noteDesc: 'Kendarai MOTOR masuk ke Portal Gang Sadewa (atau parkir Mobil di luar gang lalu jalan kaki) menuju Warung Bu Sari.',
-    waypoint: {
+// Pelanggan Malam 2: 6 pelanggan (termasuk pesanan antar terakhir ke area sepi Jl. Arjuna yang berujung dicegat begal!)
+export const NIGHT2_CUSTOMERS = [
+  {
+    id: 'm2_c1_tono',
+    customerName: 'Mas Tono',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 175,
+    appearance: { shirt: '#0284c7', pants: '#1e293b', headgear: 'cap', headgearColor: '#0f172a' },
+    orderDialogue: [
+      { speaker: 'Mas Tono', text: 'Sore Mas Raka! Mie Ayam Bakso satu ya, pakai sambal pedas sama kecap standar.' },
+      { speaker: 'Raka', text: 'Siap Mas Tono! Mie Ayam Bakso pedas segera dibuat.' }
+    ],
+    afterServeDialogue: [
+      { speaker: 'Mas Tono', text: 'Enak banget! Eh semalam ada anak kos gang sebelah yang tasnya hampir ditarik motor hitam di tikungan Arjuna. Untung dia sempat lari ke warung.' }
+    ]
+  },
+  {
+    id: 'm2_c2_yanti',
+    customerName: 'Bu Yanti',
+    menuId: 'bakso_daging',
+    tidakPedas: true,
+    tanpaKecap: true,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 175,
+    appearance: { shirt: '#7e22ce', pants: '#312e81', headgear: 'hijab', headgearColor: '#c084fc', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Bu Yanti', text: 'Mas, Bakso Daging satu ya. Jangan pedas, tanpa kecap, kuahnya minta banyak biar hangat.' },
+      { speaker: 'Raka', text: 'Baik Bu Yanti! Bakso Daging, tidak pedas, tanpa kecap, kuah banyak.' }
+    ]
+  },
+  {
+    id: 'm2_c3_hendra_warga',
+    customerName: 'Pak Slamet',
+    menuId: 'bakso_biasa',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 175,
+    appearance: { shirt: '#15803d', pants: '#27272a', headgear: 'peci', wearsSarung: true },
+    orderDialogue: [
+      { speaker: 'Pak Slamet', text: 'Bakso Biasa pedas satu Mas Raka. Sore gini udah mulai sepi ya jalan selatan?' },
+      { speaker: 'Raka', text: 'Iya Pak, belakangan warga makin cepat pulang ke rumah. Sebentar ya Pak.' }
+    ]
+  },
+  {
+    id: 'm2_c4_sari_antar',
+    customerName: 'Warung Bu Sari (Antar)',
+    menuId: 'bakso_besar',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: true,
+    deliveryPoint: {
       x: STORY_LANDMARKS.warung_sari.interactX,
       z: STORY_LANDMARKS.warung_sari.interactZ,
-      label: 'Warung Bu Sari (Gg. Sadewa)'
+      label: 'Warung Bu Sari (Jl. Imam Bonjol 28)'
     },
-    promptLabel: 'Ngobrol dengan Bu Sari',
-    requiredMode: 'any',
-    dialogue: [
-      { speaker: 'Bu Sari (Penjaga Warung)', text: 'Eh, Mas Raka keponakannya Pak Hendra ya? Ini bungkusan nasinya udah Ibu siapin. Ngomong-ngomong... Pak Hendra beneran pergi ke luar kota?' },
-      { speaker: 'Raka', text: 'Kurang tahu Bu, dompet sama mobilnya malah masih di garasi. Memangnya terakhir Ibu lihat Paman kapan?' },
-      { speaker: 'Bu Sari (Berbisik)', text: 'Dua malam lalu jam setengah satu pagi, Mas! Ibu dengar suara ban mobil ngebut dari arah Kanal Utara, terus Pamanmu lewat gang ini mukanya pucat banget. Besoknya Mbak Nadia—perawat yang kos di Gang Melati 13B—juga nyariin Pamanmu sambil nangis ketakutan!' }
-    ],
-    addClue: {
-      id: 'clue_kesaksian_sari',
-      title: 'Kesaksian Bu Sari tentang Malam Itu',
-      desc: 'Paman terlihat pucat dari arah Kanal Utara 2 malam lalu. Perawat bernama Nadia (Kos Gang Melati 13B) juga mencarinya sambil ketakutan.'
-    },
-    nextStage: 'act1_bengkel_jaka'
+    maxPatience: 220,
+    afterServeDialogue: [
+      { speaker: 'Bu Sari', text: 'Makasih Mas Raka udah dianterin! Ini buat anak Ibu yang belum sempat keluar. Hati-hati balik ke warung ya!' }
+    ]
   },
+  {
+    id: 'm2_c5_fajar',
+    customerName: 'Mas Fajar',
+    menuId: 'bakso_daging',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#dc2626', pants: '#18181b', headgear: 'hair' },
+    orderDialogue: [
+      { speaker: 'Mas Fajar', text: 'Mas, Bakso Daging pedas, tanpa kecap satu ya. Laper banget baru pulang lembur.' },
+      { speaker: 'Raka', text: 'Siap Mas Fajar, langsung saya racik!' }
+    ]
+  },
+  {
+    id: 'm2_c6_budi_antar_rawan',
+    customerName: 'Pak Budi (Jl. Arjuna 44)',
+    menuId: 'bakso_besar',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: true,
+    deliveryPoint: {
+      x: STORY_LANDMARKS.rumah_rt.interactX,
+      z: STORY_LANDMARKS.rumah_rt.interactZ - 10,
+      label: 'Rumah Ujung Jl. Arjuna No. 44'
+    },
+    maxPatience: 230,
+    afterServeDialogue: [
+      { speaker: 'Pak Budi', text: 'Makasih ya Mas Raka mau jauh-jauh antar malam begini! Ini uangnya sekalian tip.' },
+      { speaker: 'Pak Budi', text: 'Tapi Mas buruan balik ke jalan besar deh... barusan ada suara motor tanpa lampu pelan-pelan berhenti di ujung tikungan sana.' },
+      { speaker: 'Raka', text: 'Waduh... oke Pak, saya langsung tancap gas balik ke warung sekarang!' }
+    ]
+  }
+];
 
-  act1_bengkel_jaka: {
-    id: 'act1_bengkel_jaka',
-    actTitle: 'BABAK 1 • MENGENALI KOTA (2/3)',
-    flowchartNode: 'node_act1_senja',
-    targetHour: 17.3,
-    noteTitle: 'Isi Bensin di Bengkel Bang Jaka',
-    noteDesc: 'Pergilah ke jalan raya barat Jl. Indraprasta No. 52 (coba kendarai MOBIL Paman dari garasi agar hafal jalan utama!).',
-    waypoint: {
+// Pelanggan Malam 3: 6 pelanggan (di tengah malam, sosok begal muncul mengawasi warung dari seberang jalan!)
+export const NIGHT3_CUSTOMERS = [
+  {
+    id: 'm3_c1_dimas',
+    customerName: 'Mas Dimas',
+    menuId: 'bakso_biasa',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 175,
+    appearance: { shirt: '#2563eb', pants: '#1e293b', headgear: 'hair' },
+    orderDialogue: [
+      { speaker: 'Mas Dimas', text: 'Serius Mas, semalam kamu beneran dicegat di Jalan Arjuna?! Untung motor kamu kenceng ya! Aku pesan Bakso Biasa pedas, kuah banyak deh biar tenang.' },
+      { speaker: 'Raka', text: 'Beneran Mas, jantungku sampai mau copot semalam. Helmnya hitam pekat, nggak kelihatan sama sekali mukanya. Sebentar ya aku buatin.' }
+    ]
+  },
+  {
+    id: 'm3_c2_rina',
+    customerName: 'Mbak Rina',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: true,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#be185d', pants: '#1f2937', headgear: 'hijab', headgearColor: '#f472b6', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Mbak Rina', text: 'Mas Raka, Mie Ayam Bakso satu—tidak pedas, tanpa kecap ya. Aku jadi merinding dengar kejadian semalam.' },
+      { speaker: 'Raka', text: 'Tenang Mbak, di warung sini terang kok. Langsung saya racik ya.' }
+    ]
+  },
+  {
+    id: 'm3_c3_pakharno',
+    customerName: 'Pak Harno',
+    menuId: 'bakso_daging',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#047857', pants: '#334155', headgear: 'peci', wearsSarung: true },
+    orderDialogue: [
+      { speaker: 'Pak Harno', text: 'Bakso Daging pedas, tanpa kecap, kuah banyak ya Mas. Eh, barusan perasaan Bapak lihat motor hitam berhenti agak lama di seberang sana...' },
+      { speaker: 'Raka', text: 'Di seberang jalan, Pak? Sebentar ya, saya racik pesanan Bapak dulu sambil saya awasi.' }
+    ],
+    afterServeEffect: 'spawn_begal_watch_warung',
+    afterServeDialogue: [
+      { speaker: 'Pak Harno', text: 'Tuh, lihat ke seberang Jalan Yudistira, Mas! Orang berhelm gelap itu diam aja di atas motornya sambil menghadap ke warung kita!' },
+      { speaker: 'Raka', text: 'Dia... ngawasin warungku?! Oke, jangan panik dulu—layani sisa pelanggan sambil tetap waspada!' }
+    ]
+  },
+  {
+    id: 'm3_c4_jaka_antar',
+    customerName: 'Bang Jaka (Antar)',
+    menuId: 'bakso_besar',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: true,
+    deliveryPoint: {
       x: STORY_LANDMARKS.bengkel_jaka.interactX,
       z: STORY_LANDMARKS.bengkel_jaka.interactZ,
-      label: 'Bengkel & Bensin Bang Jaka'
+      label: 'Bengkel Bang Jaka (Jl. Indraprasta 52)'
     },
-    promptLabel: 'Isi Bensin & Bicara ke Bang Jaka',
-    requiredMode: 'any',
-    onCompleteEffect: 'refuel_all',
-    dialogue: [
-      { speaker: 'Bang Jaka (Montir)', text: 'Sip, tangki bensin udah gue penuhin semua, Raka! Eh, mendekat sini bentar... jangan keras-keras.' },
-      { speaker: 'Bang Jaka (Montir)', text: 'Kemarin pagi sebelum hilang, Paman lo nitipin modul kamera Dashcam mobilnya yang korslet buat gue selametin datanya. Katanya malam sebelumnya dia nggak sengaja ngerekam kejadian gila di dekat Gudang Tua Tepi Kanal!' },
-      { speaker: 'Raka', text: 'Rekamannya sekarang di mana Bang?!' },
-      { speaker: 'Bang Jaka (Montir)', text: 'Masih proses pemulihan file di komputer belakang, sekitar habis Maghrib kelar. Lo lapor ke Pak RT dulu aja biar nggak dicurigai warga, nanti malam cek HP ya!' }
-    ],
-    addClue: {
-      id: 'clue_info_dashcam',
-      title: 'Rekaman Dashcam yang Sedang Dipulihkan',
-      desc: 'Bang Jaka sedang memulihkan video Dashcam Paman yang merekam kejadian mencurigakan di dekat Gudang Tepi Kanal.'
-    },
-    nextStage: 'act1_lapor_rt'
+    maxPatience: 225,
+    afterServeDialogue: [
+      { speaker: 'Bang Jaka', text: 'Bro, kamu aman kan? Aku dengar semalam kamu dikejar! Kalau si begal sampai berani nongkrong di depan warungmu, kita nggak bisa diam aja.' }
+    ]
   },
+  {
+    id: 'm3_c5_wati',
+    customerName: 'Bu Wati',
+    menuId: 'bakso_biasa',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#ca8a04', pants: '#422006', headgear: 'hijab', headgearColor: '#fef08a', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Bu Wati', text: 'Mas, Bakso Biasa tidak pedas satu ya, standar aja. Suasananya kok mendadak tegang gini ya malam ini?' },
+      { speaker: 'Raka', text: 'Nggak apa-apa Bu, tetap aman kok. Sebentar ya saya buatkan.' }
+    ]
+  },
+  {
+    id: 'm3_c6_pakrt',
+    customerName: 'Pak RT Darmawan',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 180,
+    appearance: { shirt: '#7c2d12', pants: '#1e293b', headgear: 'peci' },
+    orderDialogue: [
+      { speaker: 'Pak RT Darmawan', text: 'Mas Raka, saya dapat kabar dari Pak Harno barusan ada motor mencurigakan mengawasi warung. Saya pesan Mie Ayam Bakso pedas, kuah banyak dulu, habis ini kita bahas serius ya.' },
+      { speaker: 'Raka', text: 'Baik Pak RT! Sebentar saya racik dulu biar enak ngobrolnya.' }
+    ]
+  }
+];
 
-  act1_lapor_rt: {
-    id: 'act1_lapor_rt',
-    actTitle: 'BABAK 1 • MENGENALI KOTA (3/3)',
-    flowchartNode: 'node_act1_senja',
-    targetHour: 17.75,
-    noteTitle: 'Lapor Diri ke Rumah Pak RT No. 81',
-    noteDesc: 'Matahari mulai turun. Pergilah ke Jl. Arjuna No. 81 di sisi timur kota untuk melapor pada Pak RT Darmawan.',
-    waypoint: {
+// ===================== PELANGGAN JALUR A: MALAM 4A (POS RONDA) =====================
+export const NIGHT4A_CUSTOMERS = [
+  {
+    id: 'm4a_c1_harno',
+    customerName: 'Pak Harno (Ronda)',
+    menuId: 'bakso_biasa',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 175,
+    appearance: { shirt: '#047857', pants: '#334155', headgear: 'peci', wearsSarung: true },
+    orderDialogue: [
+      { speaker: 'Pak Harno', text: 'Mantap Mas Raka, warung jadi Pos Ronda beneran! Bapak pesan Bakso Biasa pedas, kuah banyak dulu buat bekal jaga malam.' },
+      { speaker: 'Raka', text: 'Siap Pak Harno! Biar badan anget buat ronda malam ini.' }
+    ]
+  },
+  {
+    id: 'm4a_c2_pos_barat',
+    customerName: 'Pos Ronda Barat (Bang Jaka)',
+    menuId: 'bakso_daging',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: true,
+    deliveryPoint: {
+      x: STORY_LANDMARKS.bengkel_jaka.interactX,
+      z: STORY_LANDMARKS.bengkel_jaka.interactZ,
+      label: 'Pos Ronda Barat (Jl. Indraprasta 52)'
+    },
+    maxPatience: 225,
+    afterServeDialogue: [
+      { speaker: 'Bang Jaka', text: 'Sip, pas banget Bakso Dagingnya! Eh Ka, aneh banget nih: jadwal ronda Pos Barat baru ganti jam 9 malam, eh pas jam 9 lewat 5 ada warga laporan lihat motor hitam lewat gang kosong sebelah timur!' },
+      { speaker: 'Raka', text: 'Kok pas banget ya sama jam pergantian ronda? Aku catat dulu, Bang.' }
+    ]
+  },
+  {
+    id: 'm4a_c3_dimas',
+    customerName: 'Mas Dimas (Ronda)',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#2563eb', pants: '#1e293b', headgear: 'hair' },
+    orderDialogue: [
+      { speaker: 'Mas Dimas', text: 'Mas Raka, Mie Ayam Bakso satu tidak pedas ya. Lumayan rame nih yang ikut jaga malam.' },
+      { speaker: 'Raka', text: 'Siap Mas Dimas, langsung saya racik!' }
+    ]
+  },
+  {
+    id: 'm4a_c4_pos_selatan',
+    customerName: 'Pos Ronda Selatan (Bu Sari)',
+    menuId: 'bakso_besar',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: true,
+    deliveryPoint: {
+      x: STORY_LANDMARKS.warung_sari.interactX,
+      z: STORY_LANDMARKS.warung_sari.interactZ,
+      label: 'Pos Ronda Selatan (Jl. Imam Bonjol 28)'
+    },
+    maxPatience: 225,
+    afterServeDialogue: [
+      { speaker: 'Bu Sari', text: 'Makasih Mas Raka, bapak-bapak pos selatan jadi semangat jaga! Tapi kata mereka kemarin pas pos selatan istirahat minum kopi, motor hitam itu melintas persis 3 menit kemudian.' },
+      { speaker: 'Raka', text: 'Lagi-lagi tepat waktu pas pos lagi kosong... ini nggak mungkin kebetulan, Bu.' }
+    ]
+  },
+  {
+    id: 'm4a_c5_slamet',
+    customerName: 'Pak Slamet (Ronda)',
+    menuId: 'bakso_biasa',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#15803d', pants: '#27272a', headgear: 'peci', wearsSarung: true },
+    orderDialogue: [
+      { speaker: 'Pak Slamet', text: 'Bakso Biasa pedas tanpa kecap satu Mas Raka. Habis ini Bapak keliling gang selatan.' },
+      { speaker: 'Raka', text: 'Oke Pak Slamet, sebentar ya saya siapkan.' }
+    ]
+  },
+  {
+    id: 'm4a_c6_pos_timur',
+    customerName: 'Pos Ronda Timur (Pak RT)',
+    menuId: 'bakso_daging',
+    tidakPedas: true,
+    tanpaKecap: true,
+    kuahBanyak: true,
+    isDelivery: true,
+    deliveryPoint: {
       x: STORY_LANDMARKS.rumah_rt.interactX,
       z: STORY_LANDMARKS.rumah_rt.interactZ,
-      label: 'Rumah Pak RT No. 81 (Jl. Arjuna)'
+      label: 'Pos Ronda Timur (Jl. Arjuna 44)'
     },
-    promptLabel: 'Sapa Pak RT Darmawan',
-    requiredMode: 'any',
-    dialogue: [
-      { speaker: 'Pak RT Darmawan', text: 'Selamat sore menjelang Maghrib, Nak Raka! Wah, syukurlah ada yang jaga Garasi No. 17. Masuk malam begini jangan keluyuran ke daerah Kanal Utara ya, sedang rawan.' },
-      { speaker: 'Raka', text: 'Baik Pak RT. Ngomong-ngomong, Bapak tahu kira-kira Paman Hendra pergi ke mana? Soalnya semua kendaraannya masih di rumah.' },
-      { speaker: 'Pak RT Darmawan (Tersenyum Kaku)', text: 'Lho, katanya urusan keluarga mendadak. Oh iya Nak Raka... Pamanmu nggak ada ninggalin berkas, kamera mobil, atau pesan aneh-aneh di garasi kan? Kalau nemu apa-apa, langsung serahkan ke Bapak saja ya. Jangan ke orang lain.' },
-      { speaker: 'Raka (Batin)', text: 'Kok Pak RT langsung nanyain soal kamera mobil?! Padahal aku sama sekali belum cerita soal Dashcam! Hari sudah mulai gelap... aku harus segera balik ke Garasi dan buka Bagasi Mobil Paman!' }
-    ],
-    addClue: {
-      id: 'clue_gelagat_rt',
-      title: 'Pertanyaan Janggal Pak RT Darmawan',
-      desc: 'Tanpa dipancing, Pak RT menanyakan apakah Paman meninggalkan kamera mobil atau berkas di garasi.'
-    },
-    nextStage: 'act2_inspect_trunk'
-  },
+    maxPatience: 230,
+    afterServeDialogue: [
+      { speaker: 'Pak RT Darmawan', text: 'Terima kasih Mas Raka! Tunggu... kamu dengar laporan Pos Barat dan Pos Selatan tadi?' },
+      { speaker: 'Raka', text: 'Iya Pak RT! Setiap kali warga ganti shift ronda atau istirahat, begal itu langsung lewat titik yang kosong.' },
+      { speaker: 'Pak RT Darmawan', text: 'Berarti dia tahu jadwal ronda kita... entah dari papan pengumuman atau dia memang dengar obrolan di sekitar sini. Besok malam kita ubah jadwal diam-diam tanpa pengumuman!' }
+    ]
+  }
+];
 
-  // ================= BABAK 2: MAGHRIB & PILIHAN BESAR 1 =================
-  act2_inspect_trunk: {
-    id: 'act2_inspect_trunk',
-    actTitle: 'BABAK 2 • RAHASIA BAGASI MOBIL',
-    flowchartNode: 'node_act2_trunk',
-    targetHour: 18.85,
-    noteTitle: 'Periksa Bagasi Mobil Paman',
-    noteDesc: 'Malam mulai turun! Kembalilah ke tempat MOBIL Paman diparkir (atau ke Garasi No. 17) dan periksa bagasi belakangnya.',
-    dynamicCarTrunkWaypoint: true,
-    waypoint: {
-      x: STORY_LANDMARKS.garasi_paman.trunkInteract.x,
-      z: STORY_LANDMARKS.garasi_paman.trunkInteract.z,
-      label: 'Bagasi Mobil Paman (H 1998 HN)'
-    },
-    promptLabel: 'Buka Kompartemen Rahasia Bagasi',
-    requiredMode: 'foot_near_car',
-    incomingChats: [
-      {
-        sender: 'NOMOR TAK DIKENAL (Ke HP Paman)',
-        time: '18:52',
-        text: 'Pak Hendra tolong!! Saya Nadia (Kos Gang Melati 13B). Orang yang menculik warga di kanal malam itu tahu saya saksi matanya! Saya mau kabur jam 7 malam ini!'
-      },
-      {
-        sender: 'Bang Jaka (Bengkel)',
-        time: '18:53',
-        text: 'RAKA GAWAT! Ada sedan hitam tanpa plat berhenti depan bengkel nanyain dashcam paman lo! Gue mau kabur nutup bengkel SEKARANG, kalau mau ambil SD Card-nya ke Jl. Indraprasta detik ini juga!'
-      }
-    ],
-    dialogue: [
-      { speaker: 'Raka', text: 'Astaga... di balik karpet bagasi mobil Paman ada sarung tangan bernoda darah kering dan HP cadangan Paman yang layarnya retak!' },
-      { speaker: 'Raka', text: 'Di galeri HP Paman ada foto buram SEDAN HITAM sedang menurunkan seseorang yang terikat di Gudang Kanal! Berarti Paman diculik karena memergoki pembunuhan mereka!' },
-      { speaker: 'Raka (Panik)', text: 'Tunggu—ada dua pesan darurat masuk bersamaan! Bang Jaka mau tutup bengkel karena diintai sedan hitam di Jl. Indraprasta, sementara saksi bernama Nadia terancam di Kos Gang Melati 13B! Waktuku cuma cukup ke salah satu tempat duluan!' }
-    ],
-    addClue: {
-      id: 'clue_hp_paman',
-      title: 'HP Rahasia Paman & Noda Darah di Bagasi',
-      desc: 'Foto sedan hitam di tepi kanal membuktikan Paman diculik komplotan pembunuh. Dua saksi kini dalam bahaya bersamaan.'
-    },
-    choice: {
-      id: 'choice_1_direction',
-      layerLabel: 'PILIHAN CERITA 1 DARI 3 • ARAH PENYELIDIKAN MALAM',
-      question: 'Dua lokasi darurat terjadi bersamaan di dua sisi kota. Ke mana Raka harus bergerak malam ini?',
-      options: [
-        {
-          id: 'opt_1A_dashcam',
-          label: 'JALUR A — Selamatkan Bukti SD Card Dashcam di Bengkel Bang Jaka',
-          subtext: 'Rekomendasi: Kendarai MOBIL lewat jalan raya ke Jl. Indraprasta sebelum Bang Jaka kabur.',
-          flagKey: 'choice1',
-          flagValue: 'A',
-          nextStage: 'act3A_get_dashcam'
-        },
-        {
-          id: 'opt_1B_nadia',
-          label: 'JALUR B — Susul Saksi Nadia di Kos Putri Melati 13B',
-          subtext: 'Rekomendasi: Kendarai MOTOR memotong Portal Gang Melati yang sempit.',
-          flagKey: 'choice1',
-          flagValue: 'B',
-          nextStage: 'act3B_check_kos'
-        }
-      ]
-    }
+// ===================== PELANGGAN JALUR A: MALAM 5A (LISTRIK PADAM) =====================
+export const NIGHT5A_CUSTOMERS = [
+  {
+    id: 'm5a_c1_sari',
+    customerName: 'Bu Sari',
+    menuId: 'bakso_biasa',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#b45309', pants: '#451a03', headgear: 'hijab', headgearColor: '#d97706', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Bu Sari', text: 'Malam kelima ya Mas! Bakso Biasa tidak pedas, kuah banyak satu. Warga pada siaga semua malam ini.' },
+      { speaker: 'Raka', text: 'Siap Bu Sari! Semoga malam ini aman ya Bu.' }
+    ]
   },
-
-  // ================= BABAK 3 (CABANG A & CABANG B) + PILIHAN BESAR 2 =================
-  act3A_get_dashcam: {
-    id: 'act3A_get_dashcam',
-    actTitle: 'BABAK 3A • REKAMAN DASHCAM MALAM',
-    flowchartNode: 'node_p1_A',
-    targetHour: 20.6,
-    noteTitle: 'Ambil SD Card di Bengkel Bang Jaka',
-    noteDesc: 'Pacu kendaraanmu menuju Bengkel Bang Jaka di Jl. Indraprasta No. 52 sebelum terlambat!',
-    waypoint: {
+  {
+    id: 'm5a_c2_tono',
+    customerName: 'Mas Tono',
+    menuId: 'bakso_besar',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 165,
+    appearance: { shirt: '#0284c7', pants: '#1e293b', headgear: 'cap', headgearColor: '#0f172a' },
+    orderDialogue: [
+      { speaker: 'Mas Tono', text: 'Bakso Besar pedas satu Mas. Lampu jalan depan kok dari tadi kedip-kedip ya?' },
+      { speaker: 'Raka', text: 'Iya nih, agak tegang juga lihatnya. Sebentar ya Mas.' }
+    ]
+  },
+  {
+    id: 'm5a_c3_rina',
+    customerName: 'Mbak Rina',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: true,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 165,
+    appearance: { shirt: '#be185d', pants: '#1f2937', headgear: 'hijab', headgearColor: '#f472b6', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Mbak Rina', text: 'Mie Ayam Bakso tidak pedas tanpa kecap satu Mas Raka. Aku makan cepat terus langsung pulang ya.' },
+      { speaker: 'Raka', text: 'Oke Mbak Rina, aku bikin cepat!' }
+    ]
+  },
+  {
+    id: 'm5a_c4_jaka_antar',
+    customerName: 'Pos Siaga Barat (Bang Jaka)',
+    menuId: 'bakso_daging',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: true,
+    deliveryPoint: {
       x: STORY_LANDMARKS.bengkel_jaka.interactX,
       z: STORY_LANDMARKS.bengkel_jaka.interactZ,
-      label: 'Bengkel Bang Jaka (Malam)'
+      label: 'Pos Siaga Barat (Jl. Indraprasta 52)'
     },
-    promptLabel: 'Ambil SD Card Dashcam dari Bang Jaka',
-    requiredMode: 'any',
-    onCompleteEffect: 'spawn_stalker_tail_west',
-    dialogue: [
-      { speaker: 'Bang Jaka (Gemetar)', text: 'Raka! Ambil SD Card ini, masukin kantong! Gue udah lihat videonya sekilas... gila, yang berdiri ngasih perintah di depan sedan hitam waktu nyekap korban itu pakai JAM TANGAN EMAS berukir kepala garuda!' },
-      { speaker: 'Raka', text: 'Jam tangan emas?! Aku harus cari tahu siapa di kota ini yang pakai jam tangan itu! Bang Jaka hati-hati!' },
-      { speaker: 'Bang Jaka (Panik)', text: 'AWAS RAKA! Lihat ke ujung jalan selatan—lampu merah menyala itu SEDAN HITAMNYA balik lagi! Cepat pergi ke persimpangan terang Jl. Imam Bonjol!' }
+    maxPatience: 220,
+    afterServeDialogue: [
+      { speaker: 'Bang Jaka', text: 'Makasih Ka! Kalau nanti kentongan di warungmu bunyi, aku sama anak-anak langsung lari nutup pertigaan selatan!' }
+    ]
+  },
+  {
+    id: 'm5a_c5_fajar',
+    customerName: 'Mas Fajar',
+    menuId: 'bakso_besar',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 165,
+    appearance: { shirt: '#dc2626', pants: '#18181b', headgear: 'hair' },
+    orderDialogue: [
+      { speaker: 'Mas Fajar', text: 'Bakso Besar pedas, tanpa kecap satu Mas. Hawa malam ini sepi banget nggak biasa.' },
+      { speaker: 'Raka', text: 'Siap Mas Fajar, tunggu sebentar.' }
+    ]
+  },
+  {
+    id: 'm5a_c6_pakrt',
+    customerName: 'Pak RT Darmawan',
+    menuId: 'bakso_biasa',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 175,
+    appearance: { shirt: '#7c2d12', pants: '#1e293b', headgear: 'peci' },
+    orderDialogue: [
+      { speaker: 'Pak RT Darmawan', text: 'Bakso Biasa tidak pedas satu Mas Raka. Semua pos sudah standby dengan jadwal rahasia malam ini.' },
+      { speaker: 'Raka', text: 'Siap Pak RT, sebentar saya sajikan!' }
     ],
-    addClue: {
-      id: 'clue_sdcard_dashcam',
-      title: 'Rekaman SD Card Dashcam Asli',
-      desc: 'Menampilkan pelaku utama memberi perintah di dekat kanal sambil mengenakan jam tangan emas berukir khusus.'
+    afterServeDialogue: [
+      { speaker: 'Pak RT Darmawan', text: 'Lho... tunggu, dengar suara trafo di ujung gang nggak?!' },
+      { speaker: 'Raka', text: 'JETREEKKK!! Listrik seluruh jalan padam total!!' }
+    ]
+  }
+];
+
+// ===================== PELANGGAN JALUR B: MALAM 4B (ANTAR RAWAN & BUNTUTI KE GUDANG) =====================
+export const NIGHT4B_CUSTOMERS = [
+  {
+    id: 'm4b_c1_sari',
+    customerName: 'Bu Sari',
+    menuId: 'bakso_biasa',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 175,
+    appearance: { shirt: '#b45309', pants: '#451a03', headgear: 'hijab', headgearColor: '#d97706', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Bu Sari', text: 'Mas Raka, Bakso Biasa tidak pedas satu ya. Katanya kemarin malam jalanan utara dekat kanal makin sepi banget.' },
+      { speaker: 'Raka', text: 'Iya Bu Sari, makasih infonya. Sebentar saya racik dulu.' }
+    ]
+  },
+  {
+    id: 'm4b_c2_dimas',
+    customerName: 'Mas Dimas',
+    menuId: 'bakso_besar',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#2563eb', pants: '#1e293b', headgear: 'hair' },
+    orderDialogue: [
+      { speaker: 'Mas Dimas', text: 'Bakso Besar pedas, tanpa kecap satu Mas. Kamu jadi ikut ronda nggak?' },
+      { speaker: 'Raka', text: 'Lagi fokus jaga warung sama kirim orderan dulu Mas. Tunggu sebentar ya.' }
+    ]
+  },
+  {
+    id: 'm4b_c3_rina',
+    customerName: 'Mbak Rina',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#be185d', pants: '#1f2937', headgear: 'hijab', headgearColor: '#f472b6', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Mbak Rina', text: 'Mie Ayam Bakso tidak pedas, kuah banyak satu Mas Raka.' },
+      { speaker: 'Raka', text: 'Siap Mbak Rina, segera jadi!' }
+    ]
+  },
+  {
+    id: 'm4b_c4_jaka_antar',
+    customerName: 'Bang Jaka (Bengkel)',
+    menuId: 'bakso_daging',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: true,
+    deliveryPoint: {
+      x: STORY_LANDMARKS.bengkel_jaka.interactX,
+      z: STORY_LANDMARKS.bengkel_jaka.interactZ,
+      label: 'Bengkel Bang Jaka (Jl. Indraprasta 52)'
     },
-    setFlag: { hasDashcam: true },
-    nextStage: 'act3A_stalked_decision'
+    maxPatience: 220,
+    afterServeDialogue: [
+      { speaker: 'Bang Jaka', text: 'Makasih Ka! Eh dengar-dengar motor hitam itu sering belok ke arah barat laut, dekat gudang tua tepi kanal. Jangan nekat sendirian ya!' }
+    ]
+  },
+  {
+    id: 'm4b_c5_slamet',
+    customerName: 'Pak Slamet',
+    menuId: 'bakso_biasa',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#15803d', pants: '#27272a', headgear: 'peci', wearsSarung: true },
+    orderDialogue: [
+      { speaker: 'Pak Slamet', text: 'Bakso Biasa pedas, kuah banyak satu Mas. Udah mulai gelap nih.' },
+      { speaker: 'Raka', text: 'Siap Pak Slamet!' }
+    ]
+  },
+  {
+    id: 'm4b_c6_antar_rawan',
+    customerName: 'Pak Darto (Jalur Utara Rawan)',
+    menuId: 'bakso_daging',
+    tidakPedas: true,
+    tanpaKecap: true,
+    kuahBanyak: true,
+    isDelivery: true,
+    deliveryPoint: {
+      x: -44,
+      z: -32,
+      label: 'Pos Penjaga Utara (Jl. Indraprasta Utara)'
+    },
+    maxPatience: 235,
+    afterServeDialogue: [
+      { speaker: 'Pak Darto', text: 'Terima kasih banyak Mas Raka mau antar sampai jalanan sepi utara sini!' },
+      { speaker: 'Raka', text: 'Sama-sama Pak... eh tunggu! Pak, lihat di depan sana!' },
+      { speaker: 'Raka', text: 'Itu motor hitam tanpa plat lagi jalan pelan ke arah barat laut! Ini kesempatanku buat membuntuti dari jarak aman!' }
+    ]
+  }
+];
+
+// ===================== PELANGGAN JALUR B: MALAM 5B (NOTA TANTANGAN) =====================
+export const NIGHT5B_CUSTOMERS = [
+  {
+    id: 'm5b_c1_tono',
+    customerName: 'Mas Tono',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#0284c7', pants: '#1e293b', headgear: 'cap', headgearColor: '#0f172a' },
+    orderDialogue: [
+      { speaker: 'Mas Tono', text: 'Malam kelima Mas Raka! Mie Ayam Bakso pedas satu ya. Kok kamu kelihatan tegang banget malam ini?' },
+      { speaker: 'Raka', text: 'Cuma agak capek aja Mas, hehe. Sebentar ya aku buatin.' }
+    ]
+  },
+  {
+    id: 'm5b_c2_yanti',
+    customerName: 'Bu Yanti',
+    menuId: 'bakso_biasa',
+    tidakPedas: true,
+    tanpaKecap: true,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 165,
+    appearance: { shirt: '#7e22ce', pants: '#312e81', headgear: 'hijab', headgearColor: '#c084fc', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Bu Yanti', text: 'Bakso Biasa tidak pedas, tanpa kecap, kuah banyak satu ya Mas.' },
+      { speaker: 'Raka', text: 'Siap Bu Yanti, segera disajikan!' }
+    ]
+  },
+  {
+    id: 'm5b_c3_fajar',
+    customerName: 'Mas Fajar',
+    menuId: 'bakso_besar',
+    tidakPedas: false,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 165,
+    appearance: { shirt: '#dc2626', pants: '#18181b', headgear: 'hair' },
+    orderDialogue: [
+      { speaker: 'Mas Fajar', text: 'Bakso Besar pedas satu Mas Raka. Aku makan cepat ya, malam ini jalanan sepi banget.' },
+      { speaker: 'Raka', text: 'Oke Mas Fajar!' }
+    ]
+  },
+  {
+    id: 'm5b_c4_sari_antar',
+    customerName: 'Warung Bu Sari (Antar)',
+    menuId: 'bakso_biasa',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: true,
+    deliveryPoint: {
+      x: STORY_LANDMARKS.warung_sari.interactX,
+      z: STORY_LANDMARKS.warung_sari.interactZ,
+      label: 'Warung Bu Sari (Jl. Imam Bonjol 28)'
+    },
+    maxPatience: 220,
+    afterServeDialogue: [
+      { speaker: 'Bu Sari', text: 'Makasih Mas! Eh di perbatasan Imam Bonjol timur ada Pos Polisi yang lagi jaga malam ini lho, lampu sirinenya kelihatan dari sini.' }
+    ]
+  },
+  {
+    id: 'm5b_c5_harno',
+    customerName: 'Pak Harno',
+    menuId: 'bakso_daging',
+    tidakPedas: false,
+    tanpaKecap: true,
+    kuahBanyak: true,
+    isDelivery: false,
+    maxPatience: 165,
+    appearance: { shirt: '#047857', pants: '#334155', headgear: 'peci', wearsSarung: true },
+    orderDialogue: [
+      { speaker: 'Pak Harno', text: 'Bakso Daging pedas, tanpa kecap, kuah banyak satu Mas. Tadi ada yang sempat mendekat ke motormu terus langsung pergi, kamu kenal?' },
+      { speaker: 'Raka', text: 'Hah? Mendekat ke motorku?! Sebentar Pak, saya selesaikan pesanan dulu lalu saya cek!' }
+    ]
+  },
+  {
+    id: 'm5b_c6_wati',
+    customerName: 'Bu Wati',
+    menuId: 'mie_ayam_bakso',
+    tidakPedas: true,
+    tanpaKecap: false,
+    kuahBanyak: false,
+    isDelivery: false,
+    maxPatience: 170,
+    appearance: { shirt: '#ca8a04', pants: '#422006', headgear: 'hijab', headgearColor: '#fef08a', isFemale: true },
+    orderDialogue: [
+      { speaker: 'Bu Wati', text: 'Mie Ayam Bakso tidak pedas satu ya Mas Raka, buat pulang.' },
+      { speaker: 'Raka', text: 'Siap Bu Wati, sebentar ya!' }
+    ]
+  }
+];
+
+export const NIGHT_CUSTOMERS_MAP = {
+  m1_serve_customers: NIGHT1_CUSTOMERS,
+  m2_serve_customers: NIGHT2_CUSTOMERS,
+  m3_serve_customers: NIGHT3_CUSTOMERS,
+  m4a_serve_customers: NIGHT4A_CUSTOMERS,
+  m5a_serve_customers: NIGHT5A_CUSTOMERS,
+  m4b_serve_customers: NIGHT4B_CUSTOMERS,
+  m5b_serve_customers: NIGHT5B_CUSTOMERS
+};
+
+// Alias kompatibilitas Tahap 1
+export const STAGE1_TEST_CUSTOMERS = NIGHT1_CUSTOMERS;
+
+export const STORY_STAGES = {
+  m1_open_warung: {
+    id: 'm1_open_warung',
+    nightNumber: 1,
+    actTitle: 'MALAM 1 • BUKA PERDANA',
+    flowchartNode: 'node_malam1',
+    targetHour: 16.5,
+    musicMood: 'senja',
+    noteTitle: 'Buka Warung Bakso Raka',
+    noteDesc: 'Dekati Gerobak Bakso di halaman Warung No. 17 lalu tekan [E] untuk mulai membuka warung sore ini.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Koridor Pintu Kios Bakso Raka' },
+    promptLabel: 'Buka Warung Bakso',
+    requiredMode: 'foot',
+    dialogue: [
+      { speaker: 'Raka', text: 'Akhirnya kesampaian juga buka Warung Bakso sendiri di Jalan Yudistira. Kuahnya udah mendidih, mangkok rapi, motor juga siap kalau ada pesanan antar.' },
+      { speaker: 'Raka', text: 'Oke, papan warung udah dibalik jadi BUKA! Tinggal tunggu pelanggan pertama datang duduk di meja.' }
+    ],
+    onCompleteEffect: 'open_warung_stage1',
+    nextStage: 'm1_serve_customers'
   },
 
-  act3A_stalked_decision: {
-    id: 'act3A_stalked_decision',
-    actTitle: 'BABAK 3A • DIBUNTUTI SEDAN HITAM!',
-    flowchartNode: 'node_p1_A',
-    targetHour: 21.4,
-    noteTitle: 'Lolos ke Simpang Jl. Yudistira - Bonjol',
-    noteDesc: 'Sedan Hitam tanpa plat membuntutimu di Minimap! Melajulah ke titik terang Simpang Jl. Yudistira Selatan untuk menentukan langkah.',
-    waypoint: { x: 0, z: 72, label: 'Simpang Terang Yudistira' },
-    promptLabel: 'Tentukan Taktik Menghadapi Penguntit',
-    requiredMode: 'auto_radius',
-    triggerRadius: 11,
-    dialogue: [
-      { speaker: 'Raka (Tegang)', text: 'Sial, sedan hitam itu terus menjaga jarak di belakangku! Dia tahu aku baru dari bengkel Bang Jaka!' },
-      { speaker: 'Raka (Batin)', text: 'Kalau aku bawa bukti ini sendirian, aku bisa disergap. Apa aku minta perlindungan ke Rumah Pak RT Darmawan karena dia pejabat warga... atau jangan percaya siapa pun dan ganti naik Motor diam-diam ke Rumah Kosong No. 44?' }
-    ],
-    choice: {
-      id: 'choice_2A_response',
-      layerLabel: 'PILIHAN CERITA 2 DARI 3 • KEPUTUSAN SAAT DIBUNTUTI',
-      question: 'Sedan hitam mengawasimu dari kejauhan. Siapa dan strategi apa yang kamu pilih?',
-      options: [
-        {
-          id: 'opt_2A1_rt',
-          label: 'PILIHAN A1 — Lapor & Minta Perlindungan ke Rumah Pak RT No. 81',
-          subtext: 'Menuju Jl. Arjuna No. 81 untuk meminta bantuan aparat lingkungan.',
-          flagKey: 'choice2',
-          flagValue: 'A1',
-          nextStage: 'act4_A1_rt_trap'
-        },
-        {
-          id: 'opt_2A2_stealth',
-          label: 'PILIHAN A2 — Jangan Percaya Pejabat Kota! Intai Rumah Kosong No. 44',
-          subtext: 'Putuskan jejak penguntit dan selidiki langsung Rumah Tua Terbengkalai No. 44 di Jl. Arjuna.',
-          flagKey: 'choice2',
-          flagValue: 'A2',
-          nextStage: 'act4_A2_abandoned_44'
-        }
-      ]
-    }
+  m1_serve_customers: {
+    id: 'm1_serve_customers',
+    nightNumber: 1,
+    actTitle: 'MALAM 1 • LAYANI 6 PELANGGAN',
+    flowchartNode: 'node_malam1',
+    targetHour: 17.6,
+    musicMood: 'warung',
+    noteTitle: 'Layani 6 Pelanggan Malam Pertama',
+    noteDesc: 'Catat pesanan di meja [E] → racik 5 langkah di Gerobak [E] → sajikan! Untuk pesanan antar, pilih Bungkus lalu naik Motor [F].',
+    isWarungShift: true,
+    nextStage: 'm1_close_warung'
   },
 
-  act3B_check_kos: {
-    id: 'act3B_check_kos',
-    actTitle: 'BABAK 3B • PENYELIDIKAN GANG MELATI',
-    flowchartNode: 'node_p1_B',
+  m1_close_warung: {
+    id: 'm1_close_warung',
+    nightNumber: 1,
+    actTitle: 'MALAM 1 • TUTUP WARUNG',
+    flowchartNode: 'node_malam1',
+    targetHour: 20.1,
+    musicMood: 'tense',
+    noteTitle: 'Tutup Warung Bakso',
+    noteDesc: 'Semua 6 pelanggan sudah selesai dilayani! Kembali ke Gerobak Bakso [E] untuk beres-beres dan menutup warung.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Tutup Pintu Rolling Door Kios' },
+    promptLabel: 'Tutup Warung Bakso',
+    requiredMode: 'foot',
+    onCompleteEffect: 'close_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Alhamdulillah, 6 pelanggan di hari pertama beres semua! Kompor udah dimatiin, gerobak udah dikunci rapi.' },
+      { speaker: 'Raka', text: 'Tapi hampir semua warga—Bu Sari, Mbak Rina, Bang Jaka, sampai Pak RT—semuanya ngingetin soal begal. Udah makin sepi nih, mending langsung pulang ke Kos Melati 13B.' }
+    ],
+    nextStage: 'm1_go_home_kos'
+  },
+
+  m1_go_home_kos: {
+    id: 'm1_go_home_kos',
+    nightNumber: 1,
+    actTitle: 'MALAM 1 • PULANG KE KOS',
+    flowchartNode: 'node_malam1',
     targetHour: 20.6,
-    noteTitle: 'Masuk ke Kos Putri Melati 13B',
-    noteDesc: 'Lewati Portal Gang Melati (gunakan MOTOR atau Jalan Kaki) menuju kamar kos Nadia No. 13B!',
+    musicMood: 'tense',
+    noteTitle: 'Pulang ke Kos Melati No. 13B & Tidur',
+    noteDesc: 'Naik Motor [F] (lewat Portal Gang Melati) atau jalan kaki menuju pintu Kos Raka No. 13B, masuk rumah lalu tidur (Auto-Save).',
     waypoint: {
       x: STORY_LANDMARKS.kos_nadia.interactX,
       z: STORY_LANDMARKS.kos_nadia.interactZ,
-      label: 'Kos Putri Melati 13B'
+      label: 'Kos Raka (Gg. Melati 13B)'
     },
-    promptLabel: 'Periksa Pintu Kamar Nadia yang Rusak',
-    requiredMode: 'any',
-    onCompleteEffect: 'spawn_stalker_tail_west',
+    promptLabel: 'Masuk Rumah Kos & Tidur',
+    requiredMode: 'foot',
+    onCompleteEffect: 'sleep_end_night',
+    nextNightStage: 'm2_open_warung',
     dialogue: [
-      { speaker: 'Raka', text: 'Pintunya dijebol paksa! Nadia sudah nggak ada di kamar... tapi tunggu, di bawah ranjang ada Buku Harian Nadia dan segenggam kunci besi!' },
-      { speaker: 'Buku Harian Nadia', text: '"Kalau aku diculik malam ini, siapapun tolong baca ini: Otak penculikan warga & Pak Hendra adalah pejabat lingkungan di Jl. Arjuna! Mereka transit di RUMAH KOSONG NO. 44 sebelum menyekap korban di GUDANG KANAL NO. 99!"' },
-      { speaker: 'Raka (Terkejut)', text: 'Astaga, suara mesin mobil berat berhenti di mulut luar Gang Melati! Untung mobil sedan mereka nggak muat masuk portal gang ini!' }
-    ],
-    addClue: {
-      id: 'clue_diary_nadia',
-      title: 'Buku Harian Nadia & Petunjuk Rumah No. 44',
-      desc: 'Mengungkap bahwa pelaku memakai Rumah Kosong No. 44 sebagai transit menuju tempat penyekapan di Gudang Kanal No. 99.'
-    },
-    setFlag: { hasNadiaDiary: true },
-    nextStage: 'act3B_alley_decision'
+      { speaker: 'Raka', text: 'Akhirnya sampai di depan pintu Kos Melati 13B. Parkir aman, masuk kamar dulu...' },
+      { speaker: 'Raka', text: 'Pintu udah dikunci ganda, hasil jualan hari pertama udah disimpan rapi. Waktunya tidur buat besok sore.' }
+    ]
   },
 
-  act3B_alley_decision: {
-    id: 'act3B_alley_decision',
-    actTitle: 'BABAK 3B • KEPUTUSAN DI MULUT GANG',
-    flowchartNode: 'node_p1_B',
-    targetHour: 21.4,
-    noteTitle: 'Keluar ke Mulut Timur Gang Melati',
-    noteDesc: 'Kembalilah ke mulut timur Gang Melati (Jl. Yudistira) sambil menghindari sorot lampu pengintai di barat.',
-    waypoint: { x: -8.5, z: -22, label: 'Mulut Timur Gang Melati' },
-    promptLabel: 'Ambil Keputusan Langkah Tengah Malam',
-    requiredMode: 'auto_radius',
-    triggerRadius: 9,
-    dialogue: [
-      { speaker: 'Raka (Batin)', text: 'Buku Nadia menyebut dua tempat kunci: Rumah Kosong No. 44 dan Gudang Kanal No. 99. Tapi pintu gudang pasti digembok rapat, dan di luar ada sedan hitam yang patroli...' }
-    ],
-    choice: {
-      id: 'choice_2B_response',
-      layerLabel: 'PILIHAN CERITA 2 DARI 3 • TAKTIK TENGAH MALAM',
-      question: 'Dengan Buku Harian Nadia di tanganmu, apa langkah Raka selanjutnya?',
-      options: [
-        {
-          id: 'opt_2B1_house44',
-          label: 'PILIHAN B1 — Langsung Selidiki Rumah Tua Terbengkalai No. 44',
-          subtext: 'Potong lewat Portal Gang Sadewa pakai MOTOR untuk menyergap jejak transit pelaku di Jl. Arjuna No. 44.',
-          flagKey: 'choice2',
-          flagValue: 'B1',
-          nextStage: 'act4_B1_abandoned_44'
-        },
-        {
-          id: 'opt_2B2_garage_prep',
-          label: 'PILIHAN B2 — Balik ke Garasi Ambil Linggis, Mobil & Cadangkan Bukti ke Cloud',
-          subtext: 'Siapkan peralatan pembobol & kirim salinan foto buku Nadia ke kontak darurat sebelum menyerbu TKP.',
-          flagKey: 'choice2',
-          flagValue: 'B2',
-          nextStage: 'act4_B2_garage_prep'
-        }
-      ]
-    }
-  },
-
-  // ================= BABAK 4: EMPAT CABANG TENGAH MALAM =================
-  act4_A1_rt_trap: {
-    id: 'act4_A1_rt_trap',
-    actTitle: 'BABAK 4 • TAMU TENGAH MALAM PAK RT',
-    flowchartNode: 'node_p2_A1',
-    targetHour: 23.6,
-    noteTitle: 'Temui Pak RT di Jl. Arjuna No. 81',
-    noteDesc: 'Pergilah ke Rumah Pak RT Darmawan No. 81 untuk melaporkan penguntit dan rekaman Dashcam.',
-    waypoint: {
-      x: STORY_LANDMARKS.rumah_rt.interactX,
-      z: STORY_LANDMARKS.rumah_rt.interactZ,
-      label: 'Teras Rumah Pak RT No. 81'
-    },
-    promptLabel: 'Ketuk Pintu & Intip Meja Teras Pak RT',
-    requiredMode: 'any',
-    onCompleteEffect: 'horror_stinger_and_stop_stalker',
-    dialogue: [
-      { speaker: 'Pak RT Darmawan', text: 'Masuk dulu ke teras, Nak Raka! Kamu bawa SD Card Dashcam-nya?! Tunggu sebentar di luar ya, jangan ke mana-mana, Bapak ke belakang ambilkan minum sambil telepon "petugas" Bapak!' },
-      { speaker: 'Raka (Merinding)', text: 'Tunggu dulu... itu di meja teras dekat jendela Pak RT... JAM TANGAN EMAS BERUKIR GARUDA?! Dan di bawah asbaknya ada SIM milik PAMAN HENDRA!!' },
-      { speaker: 'Suara Pak RT (Dari Balik Jendela)', text: '"Halo! Bocahnya datang sendiri ke rumah gue bawa SD Card-nya! Cepat kirim anak-anak dari Gudang Kanal No. 99 ke rumah gue, sekalian kita beresin sama Hendra sebelum subuh!"' },
-      { speaker: 'Raka (Panik)', text: 'PAK RT ADALAH KOMPLOTAN PEMBUNUHNYA! Aku udah memotret SIM Paman & jam tangan Pak RT, sekarang aku harus kabur ke GUDANG TUA TEPI KANAL NO. 99 buat menyelamatkan Paman sebelum mereka pindah tempat!' }
-    ],
-    addClue: {
-      id: 'clue_pengkhianatan_rt',
-      title: 'Bukti Telak Pengkhianatan Pak RT Darmawan',
-      desc: 'Jam tangan emas di video Dashcam & SIM Paman Hendra ditemukan di rumah Pak RT! Paman disekap di Gudang Kanal No. 99.'
-    },
-    setFlag: { hasFullProof: true, alertedSyndicate: true },
-    nextStage: 'act5_infiltrate_warehouse'
-  },
-
-  act4_A2_abandoned_44: {
-    id: 'act4_A2_abandoned_44',
-    actTitle: 'BABAK 4 • MISTERI RUMAH KOSONG NO. 44',
-    flowchartNode: 'node_p2_A2',
-    targetHour: 23.7,
-    noteTitle: 'Selidiki Rumah Tua Terbengkalai No. 44',
-    noteDesc: 'Nyalakan senter/lampu dan periksa halaman Rumah Kosong No. 44 di Jl. Arjuna (perhatikan lampu meteran merah yang berkedip!).',
-    waypoint: {
-      x: STORY_LANDMARKS.rumah_kosong.interactX,
-      z: STORY_LANDMARKS.rumah_kosong.interactZ,
-      label: 'Rumah Kosong No. 44 (Jl. Arjuna)'
-    },
-    promptLabel: 'Geledah Teras Gelap Rumah No. 44',
-    requiredMode: 'any',
-    onCompleteEffect: 'horror_stinger_and_stop_stalker',
-    dialogue: [
-      { speaker: 'Raka', text: 'Gelap banget... cuma bunyi meteran listrik habis *tit-tit-tit*. Eh, di balik pintu kayu yang lapuk ini ada meja lipat baru dan berkas berstempel RT 04!' },
-      { speaker: 'Raka (Terkejut)', text: 'Ini dokumen pemalsuan tanah warga yang hilang—ditandatangani PAK RT DARMAWAN! Dan di sebelahnya ada Kunci Besi bertuliskan: "PINTU SAMPING GUDANG KANAL NO. 99"!' },
-      { speaker: 'Raka', text: 'Berarti Paman Hendra disekap di Gudang Tua Tepi Kanal di Jl. Kali Semarang! Aku harus ke sana sekarang sebelum jam 3 pagi!' }
-    ],
-    addClue: {
-      id: 'clue_dokumen_44',
-      title: 'Dokumen Gelap RT & Kunci Gudang Kanal 99',
-      desc: 'Ditemukan di Rumah Kosong No. 44: bukti keterlibatan Pak RT dan kunci pintu samping Gudang Tua Tepi Kanal.'
-    },
-    setFlag: { hasFullProof: true, hasSideKey: true },
-    nextStage: 'act5_infiltrate_warehouse'
-  },
-
-  act4_B1_abandoned_44: {
-    id: 'act4_B1_abandoned_44',
-    actTitle: 'BABAK 4 • PENYERGAPAN JEJAK RUMAH NO. 44',
-    flowchartNode: 'node_p2_B1',
-    targetHour: 23.7,
-    noteTitle: 'Periksa Rumah Transit No. 44 di Jl. Arjuna',
-    noteDesc: 'Ikuti petunjuk Buku Harian Nadia menuju Rumah Tua Terbengkalai No. 44 (bisa memotong lewat Portal Gang Sadewa!).',
-    waypoint: {
-      x: STORY_LANDMARKS.rumah_kosong.interactX,
-      z: STORY_LANDMARKS.rumah_kosong.interactZ,
-      label: 'Rumah Kosong No. 44'
-    },
-    promptLabel: 'Periksa Radio & Kunci di Rumah No. 44',
-    requiredMode: 'any',
-    onCompleteEffect: 'horror_stinger_and_stop_stalker',
-    dialogue: [
-      { speaker: 'Suara Walkie-Talkie Tertinggal', text: '*Krrzztt...* "Pak Darmawan bilang kedua saksi—Hendra sama perawat kos itu—udah dikunci di Gudang Kanal No. 99. Jam 3 pagi truk dari Kota Atas datang angkut mereka!"' },
-      { speaker: 'Raka', text: 'Pak Darmawan... PAK RT?! Jadi selama ini dia dalang di distrik ini! Di samping radio ini juga ada Kunci Cadangan Gudang Kanal 99 dan peta Jalur Tikus Tanggul Timur!' },
-      { speaker: 'Raka', text: 'Paman Hendra dan Nadia masih hidup di Gudang Tua Tepi Kanal! Aku harus segera ke Jl. Kali Semarang No. 99!' }
-    ],
-    addClue: {
-      id: 'clue_radio_44',
-      title: 'Sadapan Radio Komplotan & Kunci Gudang 99',
-      desc: 'Paman Hendra dan Nadia disekap hidup-hidup di Gudang Kanal No. 99 atas perintah Pak RT Darmawan.'
-    },
-    setFlag: { hasFullProof: true, hasSideKey: true },
-    nextStage: 'act5_infiltrate_warehouse'
-  },
-
-  act4_B2_garage_prep: {
-    id: 'act4_B2_garage_prep',
-    actTitle: 'BABAK 4 • PERSIAPAN PENYERBUAN GARASI 17',
-    flowchartNode: 'node_p2_B2',
-    targetHour: 23.7,
-    noteTitle: 'Ambil Linggis & Cadangkan Bukti di Garasi 17',
-    noteDesc: 'Kembalilah ke Garasi Paman No. 17 di Jl. Yudistira untuk mengambil Linggis Baja, mengatur kendaraan, & mencadangkan foto bukti.',
-    waypoint: { x: 13.4, z: 47.5, label: 'Meja Alat Garasi No. 17' },
-    promptLabel: 'Ambil Linggis & Unggah Cadangan Bukti',
-    requiredMode: 'any',
-    onCompleteEffect: 'stop_stalker',
+  // ===================== MALAM 2: DICEGAT BEGAL & KABUR MOTOR =====================
+  m2_open_warung: {
+    id: 'm2_open_warung',
+    nightNumber: 2,
+    actTitle: 'MALAM 2 • HARI KEDUA JUALAN',
+    flowchartNode: 'node_malam2',
+    targetHour: 16.5,
+    musicMood: 'senja',
+    noteTitle: 'Buka Warung Bakso (Malam 2)',
+    noteDesc: 'Sore hari kedua! Dekati Gerobak Bakso [E] untuk membuka warung. Hati-hati jika ada pesanan antar saat hari mulai gelap.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Koridor Pintu Kios Bakso Raka' },
+    promptLabel: 'Buka Warung (Malam 2)',
+    requiredMode: 'foot',
     incomingChats: [
       {
-        sender: 'Raka (Cloud Darurat)',
-        time: '23:45',
-        text: '[TERKIRIM] Cadangan foto Buku Harian Nadia & koordinat Gudang Kanal No. 99 tersimpan ke email terjadwal.'
+        sender: 'Bang Jaka',
+        time: '16:28',
+        text: 'Ka, info warga: semalam ada yang lihat motor hitam tanpa plat muter-muter dekat Jalan Arjuna. Kalau ada orderan ke arah sana malam-malam, mending ekstra waspada ya!'
       }
     ],
     dialogue: [
-      { speaker: 'Raka', text: 'Oke! Foto Buku Harian Nadia sudah terunggah ke Cloud darurat, dan Linggis Baja Paman sudah di tangan buat membongkar gembok Gudang Kanal!' },
-      { speaker: 'Raka (Strategi)', text: 'Sekarang aku juga bisa memilih mau berangkat menyerbu Gudang Tua Tepi Kanal (Jl. Kali Semarang No. 99) pakai MOBIL (biar nanti bisa angkut korban) atau pakai MOTOR (biar lincah lewat jalur tikus)!' }
+      { speaker: 'Raka', text: 'Hari kedua buka warung! Semoga makin ramai dari kemarin. Papan udah dibalik BUKA, yuk mulai melayani pelanggan.' }
     ],
-    addClue: {
-      id: 'clue_cloud_linggis',
-      title: 'Linggis Baja & Cadangan Bukti Cloud',
-      desc: 'Foto bukti telah diamankan secara digital, dan linggis siap membuka paksa pintu Gudang Kanal No. 99.'
-    },
-    setFlag: { hasCrowbar: true, cloudBackupSent: true, hasFullProof: true },
-    nextStage: 'act5_infiltrate_warehouse'
+    onCompleteEffect: 'open_warung_stage1',
+    nextStage: 'm2_serve_customers'
   },
 
-  // ================= BABAK 5: KLIMAKS TKP & PILIHAN BESAR 3 =================
-  act5_infiltrate_warehouse: {
-    id: 'act5_infiltrate_warehouse',
-    actTitle: 'BABAK 5 • KLIMAKS GUDANG TEPI KANAL',
-    flowchartNode: 'node_act5_tkp',
-    targetHour: 26.6, // 02:36 Dini Hari!
-    noteTitle: 'Masuk ke Gudang Tua Tepi Kanal No. 99',
-    noteDesc: 'Kabut makin pekat. Pergilah ke tepi utara Jl. Kali Semarang No. 99 untuk membebaskan Paman Hendra!',
-    waypoint: {
-      x: STORY_LANDMARKS.gudang_tua.interactX,
-      z: STORY_LANDMARKS.gudang_tua.interactZ,
-      label: 'Pintu Gudang Tua Tepi Kanal'
-    },
-    promptLabel: 'Buka Paksa / Menyusup ke Gudang Kanal',
-    requiredMode: 'any',
-    dialogue: [
-      { speaker: 'Raka', text: 'PAMAN HENDRA! MBAK NADIA! Syukurlah kalian masih hidup! Tahan sebentar, aku buka ikatan kalian!' },
-      { speaker: 'Paman Hendra (Lemah)', text: 'Raka...?! Kenapa kamu ke sini Nak, bahaya! Ambil MAP MERAH di atas peti itu—itu daftar seluruh korban dan transaksi gelap Darmawan dengan sindikat Kota Atas!' },
-      { speaker: 'Nadia (Panik)', text: 'DENGAR! Itu suara mesin Sedan Hitam dan mobil Pak RT berhenti di ujung jalan kanal! Mereka memasang barikade di jalur tengah!' },
-      { speaker: 'Paman Hendra', text: 'Kakiku terkilir parah, Raka! Kalau mau bawa kami berdua keluar kota sekarang, kamu WAJIB angkut kami pakai MOBIL menuju Pos Polisi Perbatasan Bonjol di tenggara! Atau kunci kami dari dalam ruang besi ini dan bawa kabur Map Merah pakai MOTOR lewat Portal Jalur Tikus Tanggul di ujung timur!' }
-    ],
+  m2_serve_customers: {
+    id: 'm2_serve_customers',
+    nightNumber: 2,
+    actTitle: 'MALAM 2 • LAYANI 6 PELANGGAN',
+    flowchartNode: 'node_malam2',
+    targetHour: 18.2,
+    musicMood: 'warung',
+    noteTitle: 'Layani 6 Pelanggan Malam Kedua',
+    noteDesc: 'Racik & sajikan 6 pesanan malam ini. Pesanan terakhir harus diantar ke ujung Jl. Arjuna yang mulai sepi!',
+    isWarungShift: true,
+    nextStage: 'm2_ambush_escape'
+  },
+
+  m2_ambush_escape: {
+    id: 'm2_ambush_escape',
+    nightNumber: 2,
+    actTitle: 'MALAM 2 • DICEGAT BEGAL!',
+    flowchartNode: 'node_malam2',
+    targetHour: 21.1,
+    musicMood: 'chase',
+    noteTitle: 'KABUR NAIK MOTOR KE WARUNG BAKSO!',
+    noteDesc: 'Sosok begal berhelm gelap menghadang di jalan pulang! Gas pol Motor [F] kembali ke Warung Bakso No. 17 yang terang!',
+    waypoint: { x: 9.2, z: 48.2, label: 'Kabur ke Warung Bakso No. 17!' },
+    triggerRadius: 11.5,
+    requiredMode: 'auto_radius',
+    onEnterEffect: 'start_m2_ambush_chase',
+    onCaughtRetryStage: 'm2_ambush_escape',
+    onCompleteEffect: 'stop_begal_chase',
     addClue: {
-      id: 'clue_map_merah',
-      title: 'Map Merah Konspirasi Pembunuhan Distrik',
-      desc: 'Dokumen asli yang menghubungkan pembunuhan di Distrik Yudistira dengan sindikat besar di Kota Atas.'
+      id: 'clue_m2_ambush',
+      title: 'Ciri Motor Begal (Malam 2)',
+      desc: 'Pengendara motor hitam tanpa plat nomor, helm full-face gelap, dan jaket tertutup rapat. Sangat hafal jalanan Distrik Yudistira.'
     },
+    dialogue: [
+      { speaker: 'Raka', text: 'Hah... hah... akhirnya sampai di depan warung! Begitu masuk area terang dan ramai, motor hitam itu langsung belok kabur ke kegelapan.' },
+      { speaker: 'Raka', text: 'Gila, itu tadi beneran begal yang dibicarain warga! Wajahnya nggak kelihatan sama sekali, tapi cara bawa motornya tenang banget kayak udah hafal semua gang sini.' },
+      { speaker: 'Raka', text: 'Mending cepat tutup warung dan langsung pulang ke kos sebelum larut banget.' }
+    ],
+    nextStage: 'm2_close_warung'
+  },
+
+  m2_close_warung: {
+    id: 'm2_close_warung',
+    nightNumber: 2,
+    actTitle: 'MALAM 2 • TUTUP WARUNG',
+    flowchartNode: 'node_malam2',
+    targetHour: 21.4,
+    musicMood: 'tense',
+    noteTitle: 'Tutup Warung Bakso (Malam 2)',
+    noteDesc: 'Dekati Gerobak Bakso [E] untuk mengunci warung setelah lolos dari hadangan begal.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Tutup Pintu Rolling Door Kios' },
+    promptLabel: 'Tutup Warung Bakso',
+    requiredMode: 'foot',
+    onCompleteEffect: 'close_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Gerobak udah dikunci rapat. Sekarang langsung gas pelan tapi waspada ke Kos Melati 13B.' }
+    ],
+    nextStage: 'm2_go_home_kos'
+  },
+
+  m2_go_home_kos: {
+    id: 'm2_go_home_kos',
+    nightNumber: 2,
+    actTitle: 'MALAM 2 • PULANG KE KOS',
+    flowchartNode: 'node_malam2',
+    targetHour: 21.8,
+    musicMood: 'tense',
+    noteTitle: 'Masuk Kos Melati 13B & Tidur',
+    noteDesc: 'Pulang ke Kos Melati No. 13B, turun jalan kaki lalu tekan [E] untuk masuk kamar dan tidur (Auto-Save).',
+    waypoint: {
+      x: STORY_LANDMARKS.kos_nadia.interactX,
+      z: STORY_LANDMARKS.kos_nadia.interactZ,
+      label: 'Kos Raka (Gg. Melati 13B)'
+    },
+    promptLabel: 'Masuk Rumah Kos & Tidur',
+    requiredMode: 'foot',
+    onCompleteEffect: 'sleep_end_night',
+    nextNightStage: 'm3_open_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Untung sampai kos dengan selamat tanpa lecet sedikit pun. Kunci pintu dua kali... istirahat dulu, besok harus lebih siap.' }
+    ]
+  },
+
+  // ===================== MALAM 3: BEGAL MENGAWASI WARUNG & PILIHAN 1 =====================
+  m3_open_warung: {
+    id: 'm3_open_warung',
+    nightNumber: 3,
+    actTitle: 'MALAM 3 • MATA DI SEBERANG JALAN',
+    flowchartNode: 'node_malam3',
+    targetHour: 16.5,
+    musicMood: 'senja',
+    noteTitle: 'Buka Warung Bakso (Malam 3)',
+    noteDesc: 'Hari ketiga berjualan! Dekati Gerobak Bakso [E] untuk membuka warung sore ini.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Koridor Pintu Kios Bakso Raka' },
+    promptLabel: 'Buka Warung (Malam 3)',
+    requiredMode: 'foot',
+    incomingChats: [
+      {
+        sender: 'Pak RT Darmawan',
+        time: '16:25',
+        text: 'Mas Raka, saya dengar semalam kamu hampir dicegat di Arjuna. Malam ini saya mampir ke warung ya, kita pikirkan langkah paling aman bareng-bareng.'
+      }
+    ],
+    dialogue: [
+      { speaker: 'Raka', text: 'Malam ketiga. Meski semalam sempat dicegat, aku nggak boleh takut nutup usaha. Yuk buka warung dulu!' }
+    ],
+    onCompleteEffect: 'open_warung_stage1',
+    nextStage: 'm3_serve_customers'
+  },
+
+  m3_serve_customers: {
+    id: 'm3_serve_customers',
+    nightNumber: 3,
+    actTitle: 'MALAM 3 • LAYANI 6 PELANGGAN',
+    flowchartNode: 'node_malam3',
+    targetHour: 18.5,
+    musicMood: 'warung',
+    noteTitle: 'Layani 6 Pelanggan Malam Ketiga',
+    noteDesc: 'Layani 6 pelanggan malam ini dan perhatikan jalan di seberang warung ketika hari mulai gelap!',
+    isWarungShift: true,
+    nextStage: 'm3_choice_1'
+  },
+
+  m3_choice_1: {
+    id: 'm3_choice_1',
+    nightNumber: 3,
+    actTitle: 'MALAM 3 • KEPUTUSAN BESAR',
+    flowchartNode: 'node_malam3',
+    targetHour: 21.0,
+    musicMood: 'tense',
+    noteTitle: 'Diskusi dengan Pak RT di Gerobak (Pilihan 1)',
+    noteDesc: 'Sosok begal berani mengawasi warung dari seberang jalan! Kembali ke Gerobak Bakso [E] untuk memutuskan langkah Raka.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Koridor Pintu Kios Warung' },
+    promptLabel: 'Bicara dengan Pak RT & Tentukan Rencana',
+    requiredMode: 'foot',
+    onCompleteEffect: 'stop_begal_chase',
+    addClue: {
+      id: 'clue_m3_watcher',
+      title: 'Pengawas di Seberang Jalan (Malam 3)',
+      desc: 'Begal berhelm gelap sempat berhenti lama di seberang Warung Bakso Raka, seolah mengamati jadwal buka-tutup dan kebiasaan warga.'
+    },
+    dialogue: [
+      { speaker: 'Pak RT Darmawan', text: 'Mas Raka, kalau dia sudah berani berhenti mengawasi warungmu begini, berarti dia memang mengamati kebiasaan lingkungan kita.' },
+      { speaker: 'Raka', text: 'Iya Pak RT, aku juga merasa nggak bakal tenang kalau cuma nunggu dia lewat lagi.' },
+      { speaker: 'Pak RT Darmawan', text: 'Warga siap kalau Mas mau warung ini dijadikan pusat ronda malam mulai besok. Atau Mas punya rencana lain?' }
+    ],
     choice: {
-      id: 'choice_3_climax',
-      layerLabel: 'PILIHAN CERITA 3 DARI 3 • KEPUTUSAN KLIMAKS & RUTE PELARIAN',
-      question: 'Sedan Hitam pelaku sudah menyalakan lampu jauh ke arah gudang! Bagaimana cara Raka mengakhiri malam ini?',
+      layerLabel: 'PILIHAN 1 • TENTUKAN JALUR CERITA',
+      question: 'Begal mulai berani mengawasi warung. Langkah apa yang Raka pilih untuk Malam 4 & 5?',
       options: [
         {
-          id: 'opt_3A_car_rescue',
-          label: 'PILIHAN 3A — Angkut Paman, Nadia & Map Merah Naik MOBIL Terobos Jalan Raya!',
-          subtext: 'Wajib tiba di Pos Polisi Perbatasan Bonjol dengan mengendarai MOBIL Paman (H 1998 HN).',
-          flagKey: 'choice3',
-          flagValue: 'CAR_RESCUE',
-          nextStage: 'act5_escape_car'
+          label: '🔦 Jalur A: Ajak Warga Ronda Bersama',
+          subtext: 'Jadikan Warung Bakso sebagai Pos Ronda, antar bakso ke pos-pos warga, & kumpulkan informasi bersama.',
+          flagKey: 'routePath',
+          flagValue: 'A',
+          nextStage: 'm3_close_warung_A'
         },
         {
-          id: 'opt_3B_motor_alley',
-          label: 'PILIHAN 3B — Kunci Ruang Aman Korban & Pacu MOTOR Lewat Portal Jalur Tikus Tanggul!',
-          subtext: 'Gunakan MOTOR / Jalan Kaki memotong Jalur Tikus Tanggul Timur yang tidak bisa dimasuki sedan pelaku.',
-          flagKey: 'choice3',
-          flagValue: 'MOTOR_ALLEY',
-          nextStage: 'act5_escape_motor'
-        },
-        {
-          id: 'opt_3C_confront',
-          label: 'PILIHAN 3C — Keluar Menghadapi & Bernegosiasi Langsung dengan Pak RT',
-          subtext: 'Mencoba mengulur waktu dan menggertak Pak RT di depan pintu gudang.',
-          flagKey: 'choice3',
-          flagValue: 'CONFRONT',
-          nextStage: 'act5_confront_ending'
+          label: '🕵️ Jalur B: Selidiki Sendiri Secara Diam-Diam',
+          subtext: 'Jangan bikin warga panik—manfaatkan pesanan antar malam untuk membuntuti ke mana begal itu pergi.',
+          flagKey: 'routePath',
+          flagValue: 'B',
+          nextStage: 'm3_close_warung_B'
         }
       ]
     }
   },
 
-  act5_escape_car: {
-    id: 'act5_escape_car',
-    actTitle: 'BABAK 5 • PELARIAN MAUT (JALUR MOBIL)',
-    flowchartNode: 'node_p3_car',
-    targetHour: 27.1,
-    noteTitle: 'Bawa MOBIL Paman ke Pos Polisi Perbatasan!',
-    noteDesc: 'DARURAT! Naik ke MOBIL Paman (ikon mobil biru di Minimap) dan tancap gas ke Pos Polisi Perbatasan Bonjol di ujung Tenggara sebelum Sedan Hitam menangkapmu!',
+  m3_close_warung_A: {
+    id: 'm3_close_warung_A',
+    nightNumber: 3,
+    actTitle: 'MALAM 3 • JALUR A DIPILIH',
+    flowchartNode: 'node_jalur_A',
+    targetHour: 21.3,
+    musicMood: 'tense',
+    noteTitle: 'Tutup Warung & Bersiap Ronda Besok',
+    noteDesc: 'Tekan [E] di Gerobak Bakso untuk menutup warung. Besok halaman warung akan menjadi Pos Ronda warga!',
+    waypoint: { x: 7.8, z: 50.8, label: 'Tutup Pintu Rolling Door Kios' },
+    promptLabel: 'Tutup Warung (Jalur A)',
+    requiredMode: 'foot',
+    onCompleteEffect: 'close_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Keputusan bulat: besok kita jadikan Warung Bakso sebagai Pos Ronda warga! Kalau ramai-ramai pasti lebih aman.' },
+      { speaker: 'Pak RT Darmawan', text: 'Mantap Mas Raka! Besok sore saya pasang kentongan dan papan Pos Ronda di sini. Sekarang pulang dulu ya ke kos.' }
+    ],
+    nextStage: 'm3_go_home_kos'
+  },
+
+  m3_close_warung_B: {
+    id: 'm3_close_warung_B',
+    nightNumber: 3,
+    actTitle: 'MALAM 3 • JALUR B DIPILIH',
+    flowchartNode: 'node_jalur_B',
+    targetHour: 21.3,
+    musicMood: 'tense',
+    noteTitle: 'Tutup Warung & Siapkan Rencana Sendiri',
+    noteDesc: 'Tekan [E] di Gerobak Bakso untuk menutup warung. Besok Raka akan melacak jejak begal sendiri lewat jalur antar.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Tutup Pintu Rolling Door Kios' },
+    promptLabel: 'Tutup Warung (Jalur B)',
+    requiredMode: 'foot',
+    onCompleteEffect: 'close_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Biar warga tetap tenang dulu Pak RT. Besok malam kalau ketemu motor itu lagi di rute antar, aku coba buntuti diam-diam dari jauh.' },
+      { speaker: 'Pak RT Darmawan', text: 'Waduh, hati-hati sekali ya Mas Raka. Jangan sampai gegabah. Pulang istirahat dulu malam ini.' }
+    ],
+    nextStage: 'm3_go_home_kos'
+  },
+
+  m3_go_home_kos: {
+    id: 'm3_go_home_kos',
+    nightNumber: 3,
+    actTitle: 'MALAM 3 • PULANG KE KOS',
+    flowchartNode: 'node_malam3',
+    targetHour: 21.8,
+    musicMood: 'tense',
+    noteTitle: 'Masuk Kos Melati 13B & Tidur',
+    noteDesc: 'Pulang ke Kos Melati No. 13B, turun jalan kaki lalu tekan [E] untuk masuk kamar dan tidur (Auto-Save).',
+    waypoint: {
+      x: STORY_LANDMARKS.kos_nadia.interactX,
+      z: STORY_LANDMARKS.kos_nadia.interactZ,
+      label: 'Kos Raka (Gg. Melati 13B)'
+    },
+    promptLabel: 'Masuk Rumah Kos & Tidur',
+    requiredMode: 'foot',
+    onCompleteEffect: 'sleep_end_night',
+    nextNightByRoute: { A: 'm4a_open_warung', B: 'm4b_open_warung' },
+    dialogue: [
+      { speaker: 'Raka', text: 'Sampai kos dengan aman. Besok malam keempat—entah apa yang bakal terungkap nanti. Tidur dulu biar fokus besok.' }
+    ]
+  },
+
+  // ===================== JALUR A — MALAM 4A: WARUNG JADI POS RONDA =====================
+  m4a_open_warung: {
+    id: 'm4a_open_warung',
+    nightNumber: 4,
+    actTitle: 'MALAM 4A • WARUNG POS RONDA',
+    flowchartNode: 'node_malam4A',
+    targetHour: 16.5,
+    musicMood: 'senja',
+    noteTitle: 'Buka Warung & Aktifkan Pos Ronda',
+    noteDesc: 'Dekati Gerobak Bakso [E] untuk membuka warung sekaligus memasang kentongan Pos Ronda bersama warga.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Pintu Kios & Pos Ronda' },
+    promptLabel: 'Buka Warung & Pasang Pos Ronda',
+    requiredMode: 'foot',
+    incomingChats: [
+      {
+        sender: 'Pak RT Darmawan',
+        time: '16:22',
+        text: 'Papan Pos Ronda dan kentongan sudah saya siapkan di halaman Warung No. 17 ya Mas Raka. Malam ini ada 3 pos yang bakal pesan bakso antar!'
+      }
+    ],
+    dialogue: [
+      { speaker: 'Raka', text: 'Keren juga halaman warung jadi Pos Ronda! Ada kentongan bambu juga. Yuk buka warung dan kirim bakso anget ke pos-pos warga malam ini!' }
+    ],
+    onCompleteEffect: 'activate_ronda_decor',
+    nextStage: 'm4a_serve_customers'
+  },
+
+  m4a_serve_customers: {
+    id: 'm4a_serve_customers',
+    nightNumber: 4,
+    actTitle: 'MALAM 4A • ANTAR KE POS RONDA',
+    flowchartNode: 'node_malam4A',
+    targetHour: 18.8,
+    musicMood: 'warung',
+    noteTitle: 'Layani 6 Pelanggan & Antar ke 3 Pos Ronda',
+    noteDesc: 'Sajikan 3 pelanggan di meja dan antar 3 pesanan bakso ke Pos Ronda Barat, Selatan, & Timur sambil mengumpulkan cerita warga!',
+    isWarungShift: true,
+    nextStage: 'm4a_close_warung'
+  },
+
+  m4a_close_warung: {
+    id: 'm4a_close_warung',
+    nightNumber: 4,
+    actTitle: 'MALAM 4A • JADWAL RONDA BOCOR',
+    flowchartNode: 'node_malam4A',
+    targetHour: 21.5,
+    musicMood: 'tense',
+    noteTitle: 'Tutup Warung & Catat Temuan Ronda',
+    noteDesc: 'Kembali ke Gerobak Bakso [E] untuk menutup warung setelah menemukan bahwa begal tahu jadwal ronda warga.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Tutup Pintu Rolling Door Kios' },
+    promptLabel: 'Tutup Warung & Catat Temuan',
+    requiredMode: 'foot',
+    onCompleteEffect: 'close_warung',
+    addClue: {
+      id: 'clue_m4a_ronda_leak',
+      title: 'Begal Tahu Jadwal Ronda (Malam 4A)',
+      desc: 'Laporan dari Pos Barat, Selatan, dan Timur konsisten: motor hitam selalu muncul tepat 3–5 menit saat pos sedang berganti shift atau istirahat.'
+    },
+    dialogue: [
+      { speaker: 'Raka', text: 'Gila sih... berarti si begal itu hafal banget jadwal ronda kita. Entah dia ngintip papan jadwal atau memang sering dengar obrolan di sini.' },
+      { speaker: 'Raka', text: 'Besok malam jadwal ronda bakal diubah diam-diam. Sekarang pulang dulu ke Kos Melati 13B buat istirahat.' }
+    ],
+    nextStage: 'm4a_go_home_kos'
+  },
+
+  m4a_go_home_kos: {
+    id: 'm4a_go_home_kos',
+    nightNumber: 4,
+    actTitle: 'MALAM 4A • PULANG KE KOS',
+    flowchartNode: 'node_malam4A',
+    targetHour: 22.0,
+    musicMood: 'tense',
+    noteTitle: 'Masuk Kos Melati 13B & Tidur',
+    noteDesc: 'Pulang ke Kos Melati No. 13B, turun jalan kaki lalu tekan [E] untuk tidur (Auto-Save) menuju Malam 5A.',
+    waypoint: {
+      x: STORY_LANDMARKS.kos_nadia.interactX,
+      z: STORY_LANDMARKS.kos_nadia.interactZ,
+      label: 'Kos Raka (Gg. Melati 13B)'
+    },
+    promptLabel: 'Masuk Rumah Kos & Tidur',
+    requiredMode: 'foot',
+    onCompleteEffect: 'sleep_end_night',
+    nextNightStage: 'm5a_open_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Kunci pintu rapat-rapat. Besok malam kelima—malam penentuan buat warga Yudistira.' }
+    ]
+  },
+
+  // ===================== JALUR A — MALAM 5A: LISTRIK PADAM & PILIHAN 2A =====================
+  m5a_open_warung: {
+    id: 'm5a_open_warung',
+    nightNumber: 5,
+    actTitle: 'MALAM 5A • MALAM PENENTUAN',
+    flowchartNode: 'node_malam5A',
+    targetHour: 16.5,
+    musicMood: 'senja',
+    noteTitle: 'Buka Warung Pos Ronda (Malam 5A)',
+    noteDesc: 'Malam terakhir! Dekati Gerobak Bakso [E] untuk membuka warung. Semua warga ronda siaga dengan jadwal baru.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Koridor Pintu Kios Bakso Raka' },
+    promptLabel: 'Buka Warung (Malam 5A)',
+    requiredMode: 'foot',
+    dialogue: [
+      { speaker: 'Raka', text: 'Malam kelima. Cuaca agak mendung dan angin dingin banget sore ini. Tetap fokus jualan dan siap siaga!' }
+    ],
+    onCompleteEffect: 'activate_ronda_decor',
+    nextStage: 'm5a_serve_customers'
+  },
+
+  m5a_serve_customers: {
+    id: 'm5a_serve_customers',
+    nightNumber: 5,
+    actTitle: 'MALAM 5A • LAYANI 6 PELANGGAN',
+    flowchartNode: 'node_malam5A',
+    targetHour: 19.3,
+    musicMood: 'warung',
+    noteTitle: 'Layani 6 Pelanggan Malam Terakhir',
+    noteDesc: 'Layani 6 pelanggan malam ini. Lampu jalan tampak berkedip tidak stabil menjelang tengah malam...',
+    isWarungShift: true,
+    nextStage: 'm5a_blackout_choice'
+  },
+
+  m5a_blackout_choice: {
+    id: 'm5a_blackout_choice',
+    nightNumber: 5,
+    actTitle: 'MALAM 5A • LISTRIK PADAM TOTAL!',
+    flowchartNode: 'node_malam5A',
+    targetHour: 22.4,
+    musicMood: 'chase',
+    noteTitle: 'Listrik Padam & Begal Datang! (Pilihan 2A)',
+    noteDesc: 'Seluruh lampu jalan mati! Motor begal berhenti tepat di depan warung! Cepat putuskan di dekat Gerobak [E]!',
+    waypoint: { x: 7.8, z: 50.8, label: 'Hadapi Begal di Depan Pintu Kios!' },
+    promptLabel: 'Tentukan Aksi Saat Listrik Padam!',
+    requiredMode: 'foot',
+    onEnterEffect: 'start_m5a_blackout',
+    dialogue: [
+      { speaker: 'Raka', text: 'Gelap total! Cuma lampu senter sama sorot motor hitam itu di seberang jalan!' },
+      { speaker: 'Pak RT Darmawan', text: 'Mas Raka, dia mengira warga lagi panik dan pos kosong! Kentongan ada di sebelahmu—mau kita pukul buat kepung rame-rame, atau gimana?!' }
+    ],
+    choice: {
+      layerLabel: 'PILIHAN 2A • KLIMAKS JALUR RONDA',
+      question: 'Listrik padam total dan begal sudah ada di depan warung. Apa tindakan Raka?',
+      options: [
+        {
+          label: '🔔 Kepung Bersama Warga (Pukul Kentongan)',
+          subtext: 'Bunyikan kentongan isyarat! Raka dan warga ronda menutup pertigaan selatan bersama-sama.',
+          flagKey: 'choice2A',
+          flagValue: 'surround',
+          nextStage: 'm5a_good_surround'
+        },
+        {
+          label: '🏍️ Kejar Sendirian Naik Motor',
+          subtext: 'Jangan tunggu warga—langsung tancap gas mengejar motor hitam itu sendirian di jalanan gelap!',
+          flagKey: 'choice2A',
+          flagValue: 'solo_chase',
+          nextStage: 'm5a_bad_chase'
+        }
+      ]
+    }
+  },
+
+  m5a_good_surround: {
+    id: 'm5a_good_surround',
+    nightNumber: 5,
+    actTitle: 'MALAM 5A • KEPUNGAN WARGA!',
+    flowchartNode: 'end_good_A',
+    targetHour: 22.7,
+    musicMood: 'chase',
+    noteTitle: 'Tutup Pertigaan Selatan Bersama Warga!',
+    noteDesc: 'Kentongan sudah berbunyi! Cepat menuju Simpang Jl. Yudistira – Jl. Imam Bonjol bersama warga untuk memojokkan begal!',
+    waypoint: { x: 0, z: 72, label: 'Kepung di Simpang Imam Bonjol!' },
+    triggerRadius: 11,
+    requiredMode: 'auto_radius',
+    onCompleteEffect: 'kentongan_surround',
+    dialogue: [
+      { speaker: 'Raka', text: 'TUNG! TUNG! TUNG! Semua pos bergerak! Bang Jaka dan warga udah nutup sisi barat sama timur!' },
+      { speaker: 'Pak RT Darmawan', text: 'BERHENTI! Kamu sudah dikepung warga dari tiga arah!' },
+      { speaker: 'Raka', text: 'Motor hitam itu berhenti mendadak. Pengendaranya sempat mengangkat kedua tangan seolah menyerah—wajahnya tetap tertutup helm gelap dan masker...' },
+      { speaker: 'Raka', text: 'Tiba-tiba dia menjatuhkan tas besar berisi barang rampasan warga, lalu meloncat masuk ke celah gang sempit gelap sebelum ada yang sempat membuka helmnya!' },
+      { speaker: 'Pak RT Darmawan', text: 'Biarin, jangan dikejar ke gelap! Yang penting semua aman dan barang warga berhasil kembali!' },
+      { speaker: 'Raka', text: 'Keesokan sorenya, Warung Bakso Raka buka lagi dengan tenang. Seorang pelanggan bertopi selesai makan, menaruh uang pas dan tip di meja, lalu berkata pelan sambil berjalan pergi...' },
+      { speaker: 'Pelanggan Misterius', text: 'Nggak usah ngebut lagi ya.' }
+    ],
+    nextStage: 'trigger_end_good_A'
+  },
+
+  m5a_bad_chase: {
+    id: 'm5a_bad_chase',
+    nightNumber: 5,
+    actTitle: 'MALAM 5A • KEJAR SENDIRIAN',
+    flowchartNode: 'end_bad_A',
+    targetHour: 22.7,
+    musicMood: 'chase',
+    noteTitle: 'Kejar Motor Begal ke Utara Jl. Yudistira!',
+    noteDesc: 'Lampu jalan mati total! Kejar motor hitam yang melesat ke utara menuju tikungan gelap Jl. Yudistira!',
+    waypoint: { x: 0, z: -58, label: 'Tikungan Gelap Utara Jl. Yudistira' },
+    triggerRadius: 12,
+    requiredMode: 'auto_radius',
+    onCompleteEffect: 'stop_begal_chase',
+    dialogue: [
+      { speaker: 'Raka', text: 'Aku hampir dapat dia—tunggu, jalannya gelap banget tanpa lampu, di depan ada lubang besar!' },
+      { speaker: 'Raka', text: 'BRUKK!! Setang motor oleng di aspal gelap... aduh, pergelangan kaki sama bahuku terkilir keras pas jatuh!' },
+      { speaker: 'Raka', text: 'Dari kejauhan suara knalpot motor hitam itu melambat sebentar, lalu lenyap begitu saja ke kegelapan. Untung warga ronda cepat datang menolong membawaku pulang...' },
+      { speaker: 'Raka', text: 'Keesokan harinya, Warung Bakso Raka terpaksa tutup sementara aku memulihkan cedera. Di sela pintu depan, terselip secarik nota bertuliskan tulisan tangan rapi: "Besok saya datang lagi."' }
+    ],
+    nextStage: 'trigger_end_bad_A'
+  },
+
+  trigger_end_good_A: {
+    id: 'trigger_end_good_A',
+    nightNumber: 5,
+    flowchartNode: 'end_good_A',
+    instantEnding: 'end_good_A'
+  },
+
+  trigger_end_bad_A: {
+    id: 'trigger_end_bad_A',
+    nightNumber: 5,
+    flowchartNode: 'end_bad_A',
+    instantEnding: 'end_bad_A'
+  },
+
+  // ===================== JALUR B — MALAM 4B: BUNTUTI BEGAL KE GUDANG RAMPASAN =====================
+  m4b_open_warung: {
+    id: 'm4b_open_warung',
+    nightNumber: 4,
+    actTitle: 'MALAM 4B • SELIDIKI SENDIRI',
+    flowchartNode: 'node_malam4B',
+    targetHour: 16.5,
+    musicMood: 'senja',
+    noteTitle: 'Buka Warung Bakso (Malam 4B)',
+    noteDesc: 'Dekati Gerobak Bakso [E] untuk membuka warung. Raka memilih mencari jejak begal diam-diam tanpa membuat warga panik.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Koridor Pintu Kios Bakso Raka' },
+    promptLabel: 'Buka Warung (Malam 4B)',
+    requiredMode: 'foot',
+    incomingChats: [
+      {
+        sender: 'Pak RT Darmawan',
+        time: '16:24',
+        text: 'Mas Raka, hati-hati ya malam ini. Kalau sampai melihat tempat persembunyian motor hitam itu, jangan langsung masuk sendirian.'
+      }
+    ],
+    dialogue: [
+      { speaker: 'Raka', text: 'Malam keempat. Fokus jualan dulu, dan kalau ada pesanan antar ke area rawan malam ini, aku bakal pasang mata baik-baik.' }
+    ],
+    onCompleteEffect: 'open_warung_stage1',
+    nextStage: 'm4b_serve_customers'
+  },
+
+  m4b_serve_customers: {
+    id: 'm4b_serve_customers',
+    nightNumber: 4,
+    actTitle: 'MALAM 4B • LAYANI 6 PELANGGAN',
+    flowchartNode: 'node_malam4B',
+    targetHour: 18.8,
+    musicMood: 'warung',
+    noteTitle: 'Layani 6 Pelanggan & Antar ke Area Rawan',
+    noteDesc: 'Sajikan 6 pesanan malam ini. Pesanan ke-6 harus diantar ke jalan sepi Indraprasta Utara!',
+    isWarungShift: true,
+    nextStage: 'm4b_tail_begal'
+  },
+
+  m4b_tail_begal: {
+    id: 'm4b_tail_begal',
+    nightNumber: 4,
+    actTitle: 'MALAM 4B • BUNTUTI BEGAL!',
+    flowchartNode: 'node_malam4B',
+    targetHour: 21.4,
+    musicMood: 'tense',
+    noteTitle: 'Buntuti Motor Hitam ke Gudang Tua Tepi Kanal!',
+    noteDesc: 'Naik Motor [F] dan ikuti motor hitam tanpa plat menuju barat laut sampai Gudang Tua Tepi Kanal, lalu tekan [E] untuk mengintip isinya.',
+    waypoint: {
+      x: STORY_LANDMARKS.gudang_tua.interactX,
+      z: STORY_LANDMARKS.gudang_tua.interactZ,
+      label: 'Gudang Tua Tepi Kanal (Jl. Kali Semarang 99)'
+    },
+    promptLabel: 'Periksa Isi Gudang Tua Tepi Kanal',
+    triggerRadius: 7.5,
+    requiredMode: 'any',
+    onEnterEffect: 'start_m4b_tail_begal',
+    onCompleteEffect: 'reveal_warehouse_loot',
+    addClue: {
+      id: 'clue_m4b_warehouse',
+      title: 'Gudang Rampasan Tepi Kanal (Malam 4B)',
+      desc: 'Di dalam Gudang Tua Tepi Kanal terparkir motor hitam tanpa plat, tumpukan tas, dan helm rampasan warga—tapi tidak ada tanda identitas pelaku.'
+    },
+    dialogue: [
+      { speaker: 'Raka', text: 'Pelan-pelan... pintu gudangnya sedikit terbuka! Di dalam ada motor hitam tanpa plat itu, plus beberapa tas selempang dan helm yang kayaknya barang rampasan warga!' },
+      { speaker: 'Raka', text: 'Tapi nggak ada KTP, foto, atau tanda apa pun soal siapa pemiliknya. Tunggu—ada suara langkah dari lorong samping! Cepat balik ke warung sebelum ketahuan!' }
+    ],
+    nextStage: 'm4b_close_warung'
+  },
+
+  m4b_close_warung: {
+    id: 'm4b_close_warung',
+    nightNumber: 4,
+    actTitle: 'MALAM 4B • TUTUP WARUNG',
+    flowchartNode: 'node_malam4B',
+    targetHour: 21.9,
+    musicMood: 'tense',
+    noteTitle: 'Kembali & Tutup Warung Bakso',
+    noteDesc: 'Kembali ke Gerobak Warung Bakso No. 17 [E] untuk mengunci warung setelah menemukan gudang rampasan.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Tutup Pintu Rolling Door Kios' },
+    promptLabel: 'Tutup Warung Bakso',
+    requiredMode: 'foot',
+    onCompleteEffect: 'close_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Akhirnya sampai warung lagi. Aku udah tahu lokasi gudang rampasannya, tapi feeling-ku nggak enak—kayaknya dia sempat sadar ada yang membuntuti tadi.' },
+      { speaker: 'Raka', text: 'Langsung pulang ke Kos Melati 13B dulu.' }
+    ],
+    nextStage: 'm4b_go_home_kos'
+  },
+
+  m4b_go_home_kos: {
+    id: 'm4b_go_home_kos',
+    nightNumber: 4,
+    actTitle: 'MALAM 4B • PULANG KE KOS',
+    flowchartNode: 'node_malam4B',
+    targetHour: 22.3,
+    musicMood: 'tense',
+    noteTitle: 'Masuk Kos Melati 13B & Tidur',
+    noteDesc: 'Pulang ke Kos Melati No. 13B, turun jalan kaki lalu tekan [E] untuk tidur (Auto-Save) menuju Malam 5B.',
+    waypoint: {
+      x: STORY_LANDMARKS.kos_nadia.interactX,
+      z: STORY_LANDMARKS.kos_nadia.interactZ,
+      label: 'Kos Raka (Gg. Melati 13B)'
+    },
+    promptLabel: 'Masuk Rumah Kos & Tidur',
+    requiredMode: 'foot',
+    onCompleteEffect: 'sleep_end_night',
+    nextNightStage: 'm5b_open_warung',
+    dialogue: [
+      { speaker: 'Raka', text: 'Pintu kos terkunci. Besok malam kelima—aku harus pintar menentukan langkah sebelum si begal bergerak duluan.' }
+    ]
+  },
+
+  // ===================== JALUR B — MALAM 5B: NOTA TANTANGAN & PILIHAN 2B =====================
+  m5b_open_warung: {
+    id: 'm5b_open_warung',
+    nightNumber: 5,
+    actTitle: 'MALAM 5B • TENANG SEBELUM BADAI',
+    flowchartNode: 'node_malam5B',
+    targetHour: 16.5,
+    musicMood: 'senja',
+    noteTitle: 'Buka Warung Bakso (Malam 5B)',
+    noteDesc: 'Malam kelima! Dekati Gerobak Bakso [E] untuk membuka warung sambil waspada terhadap reaksi si begal.',
+    waypoint: { x: 7.8, z: 50.8, label: 'Koridor Pintu Kios Bakso Raka' },
+    promptLabel: 'Buka Warung (Malam 5B)',
+    requiredMode: 'foot',
+    dialogue: [
+      { speaker: 'Raka', text: 'Sore hari kelima. Aku sengaja jualan seperti biasa biar nggak mencurigakan. Ayo buka warung dulu.' }
+    ],
+    onCompleteEffect: 'open_warung_stage1',
+    nextStage: 'm5b_serve_customers'
+  },
+
+  m5b_serve_customers: {
+    id: 'm5b_serve_customers',
+    nightNumber: 5,
+    actTitle: 'MALAM 5B • LAYANI 6 PELANGGAN',
+    flowchartNode: 'node_malam5B',
+    targetHour: 19.3,
+    musicMood: 'warung',
+    noteTitle: 'Layani 6 Pelanggan Malam Terakhir',
+    noteDesc: 'Layani 6 pelanggan malam ini. Pak Harno sempat melihat seseorang meletakkan sesuatu di dekat motormu...',
+    isWarungShift: true,
+    nextStage: 'm5b_challenge_note'
+  },
+
+  m5b_challenge_note: {
+    id: 'm5b_challenge_note',
+    nightNumber: 5,
+    actTitle: 'MALAM 5B • NOTA TANTANGAN BEGAL!',
+    flowchartNode: 'node_malam5B',
+    targetHour: 22.1,
+    musicMood: 'tense',
+    noteTitle: 'Baca Nota Tantangan di Dekat Gerobak (Pilihan 2B)',
+    noteDesc: 'Semua pelanggan sudah pulang. Cek secarik kertas yang diselipkan si begal di dekat Gerobak/Motor [E]!',
+    waypoint: { x: 7.8, z: 50.8, label: 'Nota Tantangan di Pintu Kios' },
+    promptLabel: 'Baca Nota Tantangan Begal',
+    requiredMode: 'foot',
+    onCompleteEffect: 'close_warung',
+    addClue: {
+      id: 'clue_m5b_note',
+      title: 'Nota Tantangan Begal (Malam 5B)',
+      desc: 'Tulisan singkat di kertas nota: "Sudah lihat gudang ya? Datang sendiri ke gudang tepi kanal malam ini. Jangan ajak orang lain."'
+    },
+    dialogue: [
+      { speaker: 'Raka', text: 'Ada kertas nota terselip di spion motorku... isinya: "Sudah lihat gudang ya? Datang sendiri ke gudang tepi kanal malam ini. Jangan ajak orang lain."' },
+      { speaker: 'Raka', text: 'Dia tahu aku membuntutinya semalam! Dan sekarang dia menungguku bergerak. Tadi Bu Sari bilang Pos Polisi Perbatasan Bonjol sedang penuh petugas jaga malam...' }
+    ],
+    choice: {
+      layerLabel: 'PILIHAN 2B • KLIMAKS JALUR PENYELIDIKAN',
+      question: 'Begal meninggalkan tantangan. Apa strategi Raka malam ini?',
+      options: [
+        {
+          label: '🚔 Pancing Begal ke Pos Polisi Perbatasan Bonjol',
+          subtext: 'Keluar naik Motor biar dia mengejar, lalu bawa lurus masuk ke halaman Pos Polisi Perbatasan Bonjol!',
+          flagKey: 'choice2B',
+          flagValue: 'police_lure',
+          nextStage: 'm5b_good_lure'
+        },
+        {
+          label: '🏚️ Temui Begal Sendirian di Gudang Kanal',
+          subtext: 'Turuti tantangannya dan datangi Gudang Tua Tepi Kanal malam ini seorang diri.',
+          flagKey: 'choice2B',
+          flagValue: 'meet_warehouse',
+          nextStage: 'm5b_bad_warehouse'
+        }
+      ]
+    }
+  },
+
+  m5b_good_lure: {
+    id: 'm5b_good_lure',
+    nightNumber: 5,
+    actTitle: 'MALAM 5B • PANCING KE POS POLISI!',
+    flowchartNode: 'end_good_B',
+    targetHour: 22.5,
+    musicMood: 'chase',
+    noteTitle: 'Pancing Begal ke Pos Polisi Perbatasan Bonjol!',
+    noteDesc: 'Naik Motor [F] dan tancap gas menuju Pos Polisi Perbatasan Bonjol (Simpang Jl. Imam Bonjol Timur)! Begal sudah mengejar di belakangmu!',
     waypoint: {
       x: STORY_LANDMARKS.pos_polisi.interactX,
       z: STORY_LANDMARKS.pos_polisi.interactZ,
-      label: 'Pos Polisi Perbatasan Bonjol'
+      label: 'Pos Polisi Perbatasan Bonjol!'
     },
-    promptLabel: 'Tiba di Pos Polisi Perbatasan!',
+    triggerRadius: 11.5,
     requiredMode: 'auto_radius',
-    triggerRadius: 13,
-    onEnterEffect: 'start_climax_chase',
-    climaxEscapeType: 'CAR_RESCUE'
+    onEnterEffect: 'start_m5b_police_lure',
+    onCaughtEnding: 'end_bad_B',
+    onCompleteEffect: 'stop_begal_chase',
+    dialogue: [
+      { speaker: 'Raka', text: 'PAK POLISI! MOTOR HITAM DI BELAKANG SAYA ITU BEGAL YANG DICARI WARGA!' },
+      { speaker: 'Petugas Polisi', text: 'BERHENTI! MATIKAN MESIN DAN ANGKAT TANGAN!' },
+      { speaker: 'Raka', text: 'Sorot lampu patroli langsung menyorot jalan. Motor hitam tanpa plat itu terpojok di ujung pagar, pengendaranya sempat mengangkat tangan seolah menyerah—wajahnya tetap tertutup rapat di balik helm gelap...' },
+      { speaker: 'Raka', text: 'Sedetik kemudian dia menjatuhkan motor dan tas barang rampasannya, lalu kabur menghilang ke celah gelap perbatasan! Barang rampasan warga berhasil diamankan semua, tapi siapa orangnya tetap misteri.' },
+      { speaker: 'Raka', text: 'Keesokan sorenya di Warung Bakso Raka yang kembali ramai, seorang pelanggan berjaket biasa selesai makan, membayar pas, lalu berucap santai sambil tersenyum tipis sebelum pergi...' },
+      { speaker: 'Pelanggan Misterius', text: 'Nggak usah ngebut lagi ya.' }
+    ],
+    nextStage: 'trigger_end_good_B'
   },
 
-  act5_escape_motor: {
-    id: 'act5_escape_motor',
-    actTitle: 'BABAK 5 • PELARIAN MAUT (JALUR TIKUS MOTOR)',
-    flowchartNode: 'node_p3_motor',
-    targetHour: 27.1,
-    noteTitle: 'Potong Jalur Tikus Tanggul ke Pos Polisi!',
-    noteDesc: 'DARURAT! Pacu MOTOR melewati Portal Jalur Tikus Tanggul di sisi paling Timur peta langsung menuju Pos Polisi Perbatasan Bonjol!',
+  m5b_bad_warehouse: {
+    id: 'm5b_bad_warehouse',
+    nightNumber: 5,
+    actTitle: 'MALAM 5B • TEMUI DI GUDANG',
+    flowchartNode: 'end_bad_B',
+    targetHour: 22.5,
+    musicMood: 'tense',
+    noteTitle: 'Datangi Gudang Tua Tepi Kanal Sendirian',
+    noteDesc: 'Menuju Gudang Tua Tepi Kanal di ujung barat laut sesuai isi nota tantangan begal.',
     waypoint: {
-      x: STORY_LANDMARKS.pos_polisi.interactX,
-      z: STORY_LANDMARKS.pos_polisi.interactZ,
-      label: 'Pos Polisi Perbatasan Bonjol'
+      x: STORY_LANDMARKS.gudang_tua.interactX,
+      z: STORY_LANDMARKS.gudang_tua.interactZ,
+      label: 'Gudang Tua Tepi Kanal (Jl. Kali Semarang 99)'
     },
-    promptLabel: 'Serahkan Bukti ke Polisi Perbatasan!',
+    triggerRadius: 8.5,
     requiredMode: 'auto_radius',
-    triggerRadius: 13,
-    onEnterEffect: 'start_climax_chase',
-    climaxEscapeType: 'MOTOR_ALLEY'
+    onCompleteEffect: 'stop_begal_chase',
+    dialogue: [
+      { speaker: 'Raka', text: 'Lho... gudangnya kosong?! Motor hitam sama tas-tas rampasan semalam udah nggak ada semua!' },
+      { speaker: 'Raka', text: 'BRAKK!! Pintu gudang tiba-tiba didorong dari luar! Aku lari menerobos pintu samping yang sempit tapi malah terpeleset jatuh keras di tangga semen...' },
+      { speaker: 'Raka', text: 'Aduh, lutut sama lenganku terkilir dan memar! Suara motor menjauh cepat di luar sana... ini memang jebakan dari awal.' },
+      { speaker: 'Raka', text: 'Keesokan harinya Warung Bakso Raka terpaksa tutup sementara aku beristirahat. Di kaca gerobak bakso tertempel secarik nota bertuliskan: "Besok saya datang lagi."' }
+    ],
+    nextStage: 'trigger_end_bad_B'
   },
 
-  act5_confront_ending: {
-    id: 'act5_confront_ending',
-    actTitle: 'BABAK 5 • KONFRONTASI DI DEPAN GUDANG',
-    flowchartNode: 'node_p3_confront',
-    targetHour: 27.0,
-    instantEnding: 'end_bad_framed'
+  trigger_end_good_B: {
+    id: 'trigger_end_good_B',
+    nightNumber: 5,
+    flowchartNode: 'end_good_B',
+    instantEnding: 'end_good_B'
+  },
+
+  trigger_end_bad_B: {
+    id: 'trigger_end_bad_B',
+    nightNumber: 5,
+    flowchartNode: 'end_bad_B',
+    instantEnding: 'end_bad_B'
   }
 };
 
-// Detail Keempat Variasi Ending + Cliffhanger Versi 2
 export const ENDINGS_DATA = {
-  end_true_good: {
-    id: 'end_true_good',
-    badge: 'TRUE GOOD ENDING (ENDING TERBAIK)',
+  end_good_A: {
+    id: 'end_good_A',
+    badge: 'GOOD ENDING • JALUR A (KEPUNGAN WARGA)',
     color: '#22c55e',
-    title: 'FAJAR DI PERBATASAN BONJOL',
+    title: 'KEPUNGAN WARGA YUDISTIRA',
     summary:
-      'Mobil sedan tua Paman Hendra menerobos kabut dini hari dan berhenti tepat di bawah sirine biru Pos Polisi Perbatasan Bonjol! Polisi sektor perbatasan langsung mencegat sedan hitam komplotan Pak RT Darmawan. Paman Hendra dan Nadia berhasil diselamatkan hidup-hidup, lengkap dengan Map Merah dan bukti rekaman kejahatan mereka.',
-    cliffhangerTitle: 'EPILOG & TEASER VERSI 2 — "PANGGILAN DARI KOTA ATAS"',
+      'Begal terpojok di persimpangan gelap oleh Raka dan warga ronda, lalu kabur ke lorong sempit meninggalkan barang rampasan warga tanpa pernah terungkap wajahnya.',
+    cliffhangerTitle: 'KEESOKAN SORENYA DI WARUNG BAKSO...',
     cliffhangerText:
-      'Pukul 05:30 pagi, saat langit fajar mulai menghangat dan Darmawan digiring ke mobil tahanan, Paman Hendra mencengkeram pergelangan tangan Raka dengan wajah pucat:\n\n"Raka... jangan tenang dulu. Darmawan cuma tukang bersih-bersih di distrik bawah ini. Lihat halaman terakhir Map Merah yang sobek itu... Sindikat aslinya beroperasi di DISTRIK BUKIT ATAS sejak 10 tahun lalu—dan nama AYAH KANDUNGMU tertulis sebagai saksi pertama yang mereka buru!"\n\nDetik itu juga, HP Raka bergetar hebat. Sebuah foto masuk dari nomor tak dikenal: foto garasi rumah orang tua Raka yang diambil barusan dari balik kaca mobil hitam lain, disertai pesan:\n"Selamat sudah lulus dari Garasi 17, Raka. Sampai ketemu di Kota Atas."'
+      'Warung Bakso Raka kembali ramai. Seorang pelanggan bertopi selesai makan, menaruh uang pas dan tip di meja, lalu berkata santai sebelum melangkah pergi:\n\n"Nggak usah ngebut lagi ya."'
   },
-  end_partial_good: {
-    id: 'end_partial_good',
-    badge: 'PARTIAL GOOD ENDING (SELAMAT DENGAN MISTERI TERSISA)',
-    color: '#eab308',
-    title: 'SAKSI DI BALIK KABUT',
-    summary:
-      'Raka berhasil menembus kepungan malam hingga tiba di Pos Polisi Perbatasan Bonjol! Tim patroli segera menyerbu Gudang Tua Tepi Kanal dan mengevakuasi Paman Hendra serta Nadia tepat waktu. Namun sebelum kabur lewat kanal, komplotan Pak RT sempat membakar separuh ruang arsip gudang sehingga beberapa nama atasan mereka hangus.',
-    cliffhangerTitle: 'EPILOG & TEASER VERSI 2 — "ABU YANG TERSISA"',
-    cliffhangerText:
-      'Di tengah kepulan asap pagi di tepi kanal, Paman Hendra menyerahkan kepingan logam dan sobekan kertas yang sempat ia sembunyikan di sepatunya:\n\n"Darmawan lolos ke utara menuju DISTRIK BUKIT ATAS, Raka... Dan sebelum pergi, dia menyebut nama Ayahmu sebagai target berikutnya. Kita harus menyusul ke Kota Atas sebelum malam berikutnya tiba!"\n\nHP Raka berdenting menerima satu pesan tanpa pengirim: "Bukti kalian kurang separuh. Kalau berani, jemput sisanya di Kota Atas."'
-  },
-  end_bad_framed: {
-    id: 'end_bad_framed',
-    badge: 'BAD ENDING 1 (JEBAKAN KOMPLOTAN)',
+  end_bad_A: {
+    id: 'end_bad_A',
+    badge: 'BAD ENDING • JALUR A (KEJAR SENDIRIAN)',
     color: '#ef4444',
-    title: 'KAMBING HITAM DISTRIK YUDISTIRA',
+    title: 'MENGEJAR DI KEGELAPAN',
     summary:
-      'Keputusan Raka untuk keluar berhadapan langsung dengan Pak RT Darmawan berbuah petaka. Tiga orang berjas hujan gelap sudah mengepung dari sisi kanal. Raka dipukul pingsan, seluruh rekaman di tangannya dihancurkan, dan saat warga berdatangan pagi harinya, Pak RT menunjuk Raka yang terbangun di dalam gudang sebagai pelaku penyekapan!',
-    cliffhangerTitle: 'PETUNJUK REPLAY (GUNAKAN FITUR LOAD SAVE!)',
+      'Mengejar sendirian saat listrik padam membuat motor Raka tergelincir di tikungan gelap. Raka terjatuh hingga terkilir dan memar (tanpa luka parah), sementara sosok begal menghilang.',
+    cliffhangerTitle: 'KEESOKAN HARINYA — WARUNG TUTUP',
     cliffhangerText:
-      'Jangan menyerah! Kamu bisa langsung menekan tombol "Muat Save Terakhir" untuk kembali ke titik sebelum Pilihan Klimaks (atau mencoba jalur Pilihan 1 & Pilihan 2 yang belum terbuka di Bagan Alur Cerita) demi menyelamatkan Paman Hendra dan membuka rahasia Versi 2!'
+      'Warung Bakso Raka terpaksa tutup sementara Raka memulihkan diri. Di sela pintu depan terselip secarik nota bertuliskan:\n\n"Besok saya datang lagi."'
   },
-  end_bad_missing: {
-    id: 'end_bad_missing',
-    badge: 'BAD ENDING 2 (TERTANGKAP DI JALAN MALAM)',
-    color: '#dc2626',
-    title: 'GARASI YANG KEMBALI KOSONG',
+  end_good_B: {
+    id: 'end_good_B',
+    badge: 'GOOD ENDING • JALUR B (POS POLISI)',
+    color: '#22c55e',
+    title: 'JEBAKAN POS POLISI BONJOL',
     summary:
-      'Sorot lampu merah Sedan Hitam memepet kendaraan Raka di tengah jalanan berkabut yang sunyi. Suara benturan logam memecah keheningan malam, diikuti langkah kaki berat yang mendekat ke pintu kendaraanmu sebelum semuanya menjadi gelap.',
-    cliffhangerTitle: 'PETUNJUK REPLAY (COBA STRATEGI KENDARAAN & RUTE LAIN!)',
+      'Raka memancing kejaran begal tepat ke depan Pos Polisi Perbatasan Bonjol. Sosok itu terpojok lalu kabur ke jalur gelap meninggalkan motor dan barang rampasan tanpa terungkap identitasnya.',
+    cliffhangerTitle: 'KEESOKAN SORENYA DI WARUNG BAKSO...',
     cliffhangerText:
-      'Esok sorenya pukul 16:30, Garasi No. 17 di Jl. Yudistira kembali sepi tak berpenghuni—kini bertambah satu poster "ORANG HILANG" baru di tiang listrik kota. Muat kembali Save-mu: gunakan Portal Gang Sempit jika naik Motor, atau jaga kecepatan penuh di Jalan Raya Utama jika naik Mobil!'
+      'Seorang pelanggan berjaket biasa tersenyum tipis usai membayar baksonya, lalu berbisik santai:\n\n"Nggak usah ngebut lagi ya."'
+  },
+  end_bad_B: {
+    id: 'end_bad_B',
+    badge: 'BAD ENDING • JALUR B (GUDANG KANAL)',
+    color: '#dc2626',
+    title: 'JEBAKAN GUDANG KANAL',
+    summary:
+      'Menemui tantangan sendirian di gudang ternyata jebakan. Raka terdorong jatuh hingga terkilir saat berusaha keluar dari pintu samping sementara isi gudang sudah lenyap.',
+    cliffhangerTitle: 'KEESOKAN HARINYA — WARUNG TUTUP',
+    cliffhangerText:
+      'Warung Bakso Raka tutup. Di atas kaca gerobak bakso tertempel secarik nota bertuliskan:\n\n"Besok saya datang lagi."'
   }
 };

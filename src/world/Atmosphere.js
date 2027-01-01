@@ -110,6 +110,7 @@ export class Atmosphere {
     this.currentHour = 16.5;
     this.targetHour = 16.5;
     this.horrorPulse = 0;
+    this.powerOutage = false;
 
     this.fog = new THREE.FogExp2('#e8b37b', 0.0055);
     this.scene.fog = this.fog;
@@ -264,6 +265,10 @@ export class Atmosphere {
     this.horrorPulse = Math.max(this.horrorPulse, duration);
   }
 
+  setPowerOutage(active) {
+    this.powerOutage = Boolean(active);
+  }
+
   setShadowQuality(high = true) {
     this.sunLight.castShadow = high;
   }
@@ -347,9 +352,10 @@ export class Atmosphere {
 
   _updateNightProps(elapsedSec, focusX = 0, focusZ = 0) {
     const nf = this.nightFactor;
+    const blackout = this.powerOutage;
 
     for (const mat of this.windowMaterials) {
-      if (mat.userData.alwaysDark) {
+      if (mat.userData.alwaysDark || blackout) {
         mat.emissiveIntensity = 0;
       } else {
         mat.emissiveIntensity = nf > 0.32 ? THREE.MathUtils.smoothstep(nf, 0.32, 0.82) * 0.95 : 0;
@@ -378,7 +384,7 @@ export class Atmosphere {
         const wave = Math.sin(elapsedSec * 16.0 + i * 3.1) * Math.cos(elapsedSec * 7.1 + i);
         flicker = wave > 0.35 ? 0.12 : 1.0;
       }
-      const glow = nf > 0.25 ? THREE.MathUtils.smoothstep(nf, 0.25, 0.72) * flicker : 0;
+      const glow = !blackout && nf > 0.25 ? THREE.MathUtils.smoothstep(nf, 0.25, 0.72) * flicker : 0;
       lamp.bulbMat.emissiveIntensity = glow * 2.2;
       lamp.glowVal = glow;
 

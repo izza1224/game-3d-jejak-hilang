@@ -1,13 +1,13 @@
-# 🌇 JEJAK HILANG 3D — *Episode 1: Garasi No. 17*
+# 🍜 JEJAK HILANG 3D — *Warung Bakso Raka (5 Malam Misteri Begal)*
 
 ![Three.js](https://img.shields.io/badge/Three.js-0.182-black?logo=threedotjs)
 ![OpenStreetMap](https://img.shields.io/badge/Map-OpenStreetMap-7EBC6F?logo=openstreetmap)
 ![Platform](https://img.shields.io/badge/Platform-Web%20PC%20%26%20Mobile%20HP-17392e)
-![Voice](https://img.shields.io/badge/Voice-Bahasa%20Indonesia-d97706)
+![Story](https://img.shields.io/badge/Cerita-5%20Malam%20Bercabang-b91c1c)
 
-**Jejak Hilang 3D (Episode 1: Garasi No. 17)** adalah game 3D **misteri pembunuhan & horor psikologis lokal Indonesia** berbasis **Three.js** dan **OpenStreetMap** (*Distrik Yudistira, Semarang*).
+**Jejak Hilang 3D — Warung Bakso Raka** adalah game 3D **simulasi warung bakso & misteri malam lokal Indonesia** berbasis **Three.js** dan **OpenStreetMap** (*Distrik Yudistira, Semarang*).
 
-Permainan dimulai dari sore hari yang ramai dan hangat pukul **16:30 Senja**—saat kamu berkeliling mengenali jalanan kota menggunakan **Motor** maupun **Mobil**—sebelum perlahan tenggelam ke malam berkabut yang mencekam dengan **5 babak cerita, 3 lapis pilihan bercabang, 4 variasi ending, dan cliffhanger menuju Episode 2**.
+Permainan dimulai setiap sore pukul **16:30 Senja** saat **Raka** membuka kios warung bakso barunya di *Jl. Yudistira No. 17*—meracik pesanan 5 langkah, melayani pelanggan, hingga mengantar bakso naik **Motor**—sementara warga sekitar berulang kali memperingatkan: *"Hati-hati, di sini rawan begal."* Sepanjang **5 malam bercabang** (~50 menit gameplay), ketegangan semakin meningkat hingga **2 jalur pilihan besar, 4 variasi ending tanpa adegan berdarah, Menu Pilih Malam setelah tamat, dan epilog menggantung menuju seri berikutnya**.
 
 ---
 
@@ -21,28 +21,40 @@ Permainan dimulai dari sore hari yang ramai dan hangat pukul **16:30 Senja**—s
 
 ---
 
-## 🕵️ Sinopsis Singkat (Episode 1)
+## 🌙 Sinopsis & Alur 5 Malam
 
-Kamu bermain sebagai **Raka**, mahasiswa yang datang ke **Garasi & Rental Hendra No. 17** di *Jl. Yudistira* untuk menjaga rumah pamannya yang dikabarkan pergi mendadak. Namun dompet, **Motor (`H 17 RK`)**, dan **Mobil Sedan (`H 1998 HN`)** milik Paman Hendra masih lengkap di garasi—hanya menyisakan secarik surat terburu-buru di meja kerja.
+Kamu bermain sebagai **Raka**, pemuda yang baru membuka **Warung Bakso Raka** di *Jl. Yudistira No. 17* dan tinggal di *Kos Melati No. 13B*. Suasana sore yang hangat perlahan berubah tegang di malam hari karena kemunculan **begal bermotor hitam berhelm gelap** yang tidak pernah terungkap identitasnya:
 
-Saat sore menjelang Maghrib berubah menjadi malam gelap berkabut, sebuah temuan di bagasi mobil mengungkap bahwa Paman Hendra tidak pergi begitu saja—melainkan memergoki komplotan pembunuhan berantai di tepi kanal kota. Setiap pilihan jalan, saksi, dan kendaraan yang kamu ambil akan membawa cerita ke cabang penyelidikan yang berbeda!
+- **Malam 1:** Jualan perdana, belajar meracik bakso 5 langkah, antar pesanan motor, dan mendengar peringatan warga soal rawan begal sebelum pulang tidur ke kos.
+- **Malam 2:** Sepulang mengantar pesanan ke area sepi *Jl. Arjuna*, Raka dicegat begal bermotor dan harus kabur naik Motor kembali ke warung.
+- **Malam 3:** Begal berani berhenti mengawasi warung dari seberang jalan → **PILIHAN 1**:
+  - **Jalur A — Ajak Warga Ronda:**
+    - **Malam 4A:** Warung menjadi **Pos Ronda** (lengkap dengan kentongan & papan pos ronda), antar bakso ke 3 pos warga, lalu menyadari bahwa begal mengetahui jadwal ronda.
+    - **Malam 5A:** **Listrik padam total**, begal datang → **PILIHAN 2A**: *Kepung Bersama Warga* (**Good Ending A**) atau *Kejar Sendirian* (**Bad Ending A**).
+  - **Jalur B — Selidiki Sendiri:**
+    - **Malam 4B:** Antar pesanan ke jalur rawan utara, buntuti motor begal diam-diam hingga menemukan motor & barang rampasan di *Gudang Tua Tepi Kanal*.
+    - **Malam 5B:** Begal meninggalkan **nota tantangan** → **PILIHAN 2B**: *Pancing ke Pos Polisi Perbatasan Bonjol* (**Good Ending B**) atau *Temui di Gudang* (**Bad Ending B**).
 
 ---
 
 ## ✨ Fitur Utama
 
-- 🗺️ **Dunia 3D Berbasis OpenStreetMap (*Distrik Yudistira*):** Jalan raya utama, gang sempit ber-**Portal Kampung** (khusus Motor & Jalan Kaki), kanstin hitam-putih, trotoar pola merah-krem, kabel listrik PLN, rumah warga berpagar, pepohonan rindang (*instanced* 60 FPS), rerumputan 3D, serta *minimap* GPS interaktif.
-- 🛵🚗 **Bisa Jalan Kaki, Naik Motor, dan Naik Mobil:**
-  - **Motor (`H 17 RK`):** Lincah, setang & roda depan berbelok nyata, dan bisa menembus **Portal Gang** (*Gang Sadewa*, *Gang Melati*, *Jalur Tikus Tanggul*).
-  - **Mobil (`H 1998 HN`):** Bodi *clearcoat* reflektif, 4 roda terpisah dengan kemudi depan, lampu jauh, kabin aman di jalan raya, bagasi, dan **Spion Kabin** di malam hari.
-- 🌇➡️🌙 **Siklus Waktu Senja ke Malam & Visual PBR:** Pencahayaan *golden hour* senja berubah perlahan ke Maghrib hingga dini hari berkabut, lengkap dengan tekstur PBR, refleksi lingkungan (*PMREM*), *soft contact shadows*, sorot cahaya *volumetric*, dan *film grain* sinematik.
-- 🌆 **Kota Hidup & Lalu Lintas AI:** 11 kendaraan lalu lintas aktif (mobil warga, angkot kuning, pengendara motor) dan 26 warga kota (termasuk rombongan anak SD merah-putih & bapak bersarung) yang meramaikan sore hari sebelum kota berubah sunyi mencekam di tengah malam.
-- 🌳 **5 Babak Cerita, 3 Lapis Pilihan Bercabang, & 4 Ending:**
-  - Pilihan di Babak 2, Babak 3, dan Klimaks Babak 5 bercabang menjadi jalur investigasi berbeda menuju **True Good Ending**, **Partial Good Ending**, **Bad Ending 1**, dan **Bad Ending 2** — lengkap dengan **Bagan Alur Cerita (*Story Flowchart*)** dan epilog bersambung ke **Versi 2**.
-- 🎙️ **Voice Acting Bahasa Indonesia:** Mendukung pemutaran file rekaman suara `.wav` di folder `audio/` serta sistem *Style Instruction* ekspresif & dukungan opsional *Gemini TTS* di Setelan HP.
-- 📱 **Smartphone In-Game Realistis & Save Kapan Saja:**
-  - Tampilan *smartphone* realistis berisi **Cloud Save (Auto-Save + 3 Slot Manual + Export/Import Kode PC ↔ HP)**, **OteweChat**, **Galeri Bukti & Berita**, **Peta Alur Cerita**, dan **Setelan**.
-- 💻📱 **Responsif di PC & HP:** Kontrol otomatis menyesuaikan antara *Keyboard/Mouse* di PC dan tombol layar sentuh ergonomis di browser HP.
+- 🍜 **Kios Warung Bakso 3D Luas & Meracik 5 Langkah:**
+  - Bangunan **Kios tertutup (`12,6 m × 10,4 m`) mepet trotoar** lengkap dengan **Spanduk Banner Warung Bakso Raka**, Neon-Box pinggir jalan, **Pintu Rolling Door yang bisa dibuka/ditutup (`[E]` / `[G]`)**, **Gerobak Bakso modif** (etalase bahan 3D, mangkok ayam jago, toples kerupuk, dandang kuah mengepul), **8 meja makan & 16 bangku**, papan menu, dan kulkas minuman.
+  - **Meracik 5 Langkah:** `1. Wadah (Mangkok / Bungkus Antar) → 2. Isi (4 Menu: Bakso Biasa, Bakso Besar, Bakso Daging, Mie Ayam Bakso) → 3. Kuah (Normal / Banyak) → 4. Bumbu (Pedas/Tidak Pedas & Pakai/Tanpa Kecap) → 5. Sajikan` — lengkap dengan tombol **📝 Cek Nota** (tutup sementara tanpa menghapus progres racikan).
+  - Pelanggan berjalan kaki natural dari trotoar `Jl. Yudistira` → masuk Kios → duduk di meja → dilayani (dengan **bar kesabaran**, bayaran, & tip) → berdiri & berjalan keluar secara tertib.
+- 🏃 **Gerakan & Kamera Karakter Natural Ala GTA V:**
+  - Kontrol *third-person* modern dengan arah tubuh terpisah dari kamera, rotasi halus menghadap arah gerak, momentum akselerasi/deselerasi, *body leaning* saat belok, *head look-ahead*, serta kamera orbit bebas 360°.
+- 🗺️ **Dunia 3D OpenStreetMap (*Distrik Yudistira*) & GPS Turn-by-Turn:**
+  - Jalan raya utama, gang sempit ber-**Portal Kampung** (khusus Motor & Jalan Kaki), kanstin hitam-putih, trotoar merah-krem, kabel listrik PLN, pepohonan & rumput 3D *instanced* (60 FPS), 26 warga kota, 11 lalu lintas AI, serta **Minimap GPS Dijkstra + banner petunjuk belok**.
+- 🛵🚗 **Kendaraan High-Poly Motor & Mobil:**
+  - **Motor (`H 17 RK`):** Parkir di sebelah warung untuk antar pesanan bakso & menembus **Portal Gang** (*Gang Sadewa*, *Gang Melati*, *Jalur Tikus Tanggul*).
+  - **Mobil (`H 1998 HN`):** Parkir di carport samping **Kos Melati No. 13B** (rumah tempat tidur Raka).
+- 🎵 **Musik Pelog Adaptif & Backsound Warung:**
+  - Musik gamelan/pelog dinamis mengikuti suasana (*senja*, *warung*, *tegang*, *kejaran*, *ending*) + pengatur volume musik (`🎵`) dan efek suara lengkap (mangkok, tuang kuah, kasir, kentongan ronda, listrik padam, tidur kos).
+  - Naskah dialog baru siap rekam tersedia terpisah di [NASKAH_SUARA.md](NASKAH_SUARA.md) (`B001`–`B155`).
+- 📱 **Smartphone In-Game, Auto-Save Tidur Kos, & Menu Pilih Malam:**
+  - **Auto-Save otomatis** setiap selesai tidur di kos maupun sebelum titik pilihan, ditambah **3 Slot Save Manual**, **Export/Import Kode Save (PC ↔ HP)**, **OteweChat**, **Catatan & Berita**, **Bagan Alur Cerita**, serta **🌙 Menu Pilih Malam** yang terbuka otomatis setelah menamatkan salah satu ending.
 
 ---
 
@@ -50,13 +62,15 @@ Saat sore menjelang Maghrib berubah menjadi malam gelap berkabut, sebuah temuan 
 
 | Aksi | PC / Laptop | HP (Layar Sentuh) |
 | :--- | :--- | :--- |
-| Jalan / Gas / Rem / Belok | `W A S D` atau `Panah` | D-Pad / Tombol `‹ ›`, `Gas`, `Rem`, `Mendadak` |
+| Jalan (Ala GTA V) / Gas / Rem / Belok | `W A S D` atau `Panah` | D-Pad / Tombol `‹ ›`, `Gas`, `Rem`, `Mendadak` |
+| Lari (*Sprint*) | `Shift` | Tombol `🏃 Lari` |
+| Buka/Tutup Warung, Catat Pesanan, Racik, & Sajikan | `E` | Tombol hijau kontekstual |
+| Buka / Tutup Rolling Door Kios (di Koridor Pintu) | `G` atau `E` | Tombol `🚪 Buka / 🔒 Tutup Pintu Kios` |
 | Naik / Parkir Motor & Mobil | `F` | Tombol `🛵 Naik` / `🚗 Naik` / `🅿️ Parkir` |
-| Interaksi / Baca / Bicara | `E` | Tombol hijau `🔍 Periksa` |
 | Ganti Sudut Kamera (TPP / FPP / Kabin) | `C` | Ikon `👁️` |
 | Senter / Lampu Kendaraan | `L` | Ikon `🔦` |
 | Klakson | `H` | Ikon `📢` |
-| Buka Smartphone (Chat, Bukti, Save) | `Tab` / `Esc` | Ikon `📱` / `❚❚` |
+| Buka Smartphone (Save, Chat, Bukti, Alur) | `Tab` / `Esc` | Ikon `📱` / `❚❚` |
 | Simpan Cepat (*Quick Save*) | `F5` | Tombol `💾 Save` |
 
 ---
@@ -86,40 +100,42 @@ Buka di browser:
 ## 📁 Struktur Proyek
 
 ```text
-├── index.html                   # Kerangka halaman, HUD PC/HP, & Smartphone UI
-├── server.js                    # Server HTTP lokal (mendukung akses LAN HP)
-├── audio/                       # Koleksi file suara dialog Bahasa Indonesia (.wav)
-├── assets/                      # Gambar preview untuk dokumentasi README
+├── index.html                    # Kerangka halaman, HUD Warung, Modal Racik 5 Langkah, & Pilih Malam
+├── server.js                     # Server HTTP lokal (mendukung akses LAN HP)
+├── RENCANA.md                    # Rencana arsitektur & ringkasan cerita 5 malam
+├── CATATAN.md                    # Log pengembangan, pengujian bertahap, & perbaikan bug
+├── NASKAH_SUARA.md               # Naskah 155 baris dialog baru + Style Instruction untuk rekaman suara
+├── assets/                       # Gambar preview untuk dokumentasi README
 └── src/
-    ├── main.js                  # Game loop utama, kamera, kontrol, & alur misi
-    ├── style.css                # Styling HUD, Smartphone realistis, & Film Grain
+    ├── main.js                   # Game loop utama, kamera GTA V, misi 5 malam, & integrasi warung
+    ├── style.css                 # Styling HUD, pesanan + bar kesabaran, modal racik, & Smartphone OS
     ├── data/
-    │   ├── osmMapData.js        # Data jaringan jalan & landmark OpenStreetMap
-    │   ├── storyScript.js       # Naskah 5 babak, 3 lapis pilihan, 4 ending & teaser V2
-    │   └── voiceManifest.js     # Pemetaan dialog ke file audio .wav
+    │   ├── osmMapData.js         # Data jaringan jalan & landmark OpenStreetMap Distrik Yudistira
+    │   ├── baksoMenuData.js      # Data 4 menu bakso, permintaan khusus, & penilaian bayaran/tip
+    │   └── storyScript.js        # Naskah lengkap Malam 1–5, Jalur A & B, & 4 Ending menggantung
     ├── world/
-    │   ├── WorldBuilder.js      # Builder 3D kota, pagar, cor semen, rumput & pohon instanced
-    │   ├── Atmosphere.js        # Siklus Senja -> Malam, PMREM reflection & volumetric light
-    │   └── ProceduralTextures.js# Generator tekstur PBR (aspal, trotoar, tembok, kayu, semen)
+    │   ├── WorldBuilder.js       # Kios Warung Bakso 3D, Rolling Door, Gerobak modif, kota & pohon instanced
+    │   ├── Atmosphere.js         # Siklus Senja -> Malam, listrik padam Malam 5A, PMREM & volumetric light
+    │   └── ProceduralTextures.js # Generator tekstur PBR & spanduk/banner Warung Bakso Raka
     ├── entities/
-    │   ├── HumanoidBuilder.js   # Rig karakter manusia bersendi lengkap
-    │   ├── PlayerController.js  # Kontrol jalan kaki & senter volumetrik
-    │   ├── VehicleSystem.js     # Fisika & model high-poly Motor dan Mobil
-    │   └── NPCAndHorrorManager.js # NPC cerita, 26 warga, 11 lalu lintas AI, & penguntit
+    │   ├── HumanoidBuilder.js    # Rig karakter manusia bersendi lengkap + body leaning & look-ahead
+    │   ├── PlayerController.js   # Gerakan jalan kaki & kamera third-person natural ala GTA V
+    │   ├── VehicleSystem.js      # Fisika & model high-poly Motor (H 17 RK) dan Mobil (H 1998 HN)
+    │   └── NPCAndHorrorManager.js# NPC warga, 11 lalu lintas AI, & entitas Begal bermotor misterius
     ├── systems/
-    │   ├── AudioEngine.js       # Audio mesin, SFX, pemutar .wav & TTS Style Instruction
-    │   ├── VoiceStyleDirector.js# Pengarah persona, tempo, & emosi per kalimat
-    │   ├── SaveManager.js       # Sistem Save/Load multi-slot, Auto-Save & Export/Import
-    │   └── MinimapRenderer.js   # Render GPS Minimap OpenStreetMap
+    │   ├── BaksoShopSystem.js    # Alur pelanggan jalan masuk -> duduk -> pesan -> berdiri keluar & antrean
+    │   ├── AudioEngine.js        # Musik pelog adaptif 5 mood & SFX warung/malam
+    │   ├── SaveManager.js        # Multi-slot Save/Load, Auto-Save, Export/Import & pembuka Pilih Malam
+    │   └── MinimapRenderer.js    # Minimap OpenStreetMap, rute Dijkstra, & banner belokan GPS
     └── ui/
-        └── UIManager.js         # Pengelola HUD, dialog, pilihan cabang, & Smartphone OS
+        └── UIManager.js          # Pengelola HUD warung, modal racik 5 langkah, rekap tidur, & Pilih Malam
 ```
 
 ---
 
-## 🔜 Rencana Versi 2 (*Episode 2*)
+## 🔜 Kelanjutan Cerita
 
-Data *Save* dan *Ending* dari **Versi 1** sudah dirancang agar dapat dibawa langsung ke **Versi 2: *"Panggilan dari Kota Atas"*** dengan peta OpenStreetMap baru (*Distrik Bukit Atas*), lanjutan misteri keluarga Raka, dan konsekuensi dari pilihanmu di Episode 1!
+Keempat *Ending* (**Good Ending A/B** dengan pesan pelanggan misterius *"Nggak usah ngebut lagi ya."* dan **Bad Ending A/B** dengan nota *"Besok saya datang lagi."*) meninggalkan misteri identitas sang begal yang siap dilanjutkan pada seri berikutnya menggunakan sistem ekspor *Save Code*.
 
 ---
 

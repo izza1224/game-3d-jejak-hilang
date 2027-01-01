@@ -361,6 +361,7 @@ export function animateArticulatedHuman(
     isTalking = false,
     isSittingMotor = false,
     steerAngle = 0,
+    turnLean = 0,
     holdingFlashlight = false,
     time = 0
   }
@@ -401,9 +402,12 @@ export function animateArticulatedHuman(
   const breathe = (1 - w) * Math.sin(time * 2.2) * 0.008;
   rig.pelvisPivot.position.y = 0.88 + bounce + breathe;
 
-  // Rotasi pinggul & bahu berlawanan arah (natural contrapposto)
-  rig.spinePivot.rotation.y = -sL * 0.09 * w;
-  rig.spinePivot.rotation.x = (isRunning ? 0.14 : 0.04) * w;
+  // Rotasi pinggul & bahu berlawanan arah + body banking miring halus saat belok (ala GTA V!)
+  const lean = THREE.MathUtils.clamp(turnLean, -1, 1);
+  rig.pelvisPivot.rotation.y = sL * 0.055 * w;
+  rig.spinePivot.rotation.y = -sL * 0.095 * w + lean * 0.14 * w;
+  rig.spinePivot.rotation.x = (isRunning ? 0.16 : 0.05) * w;
+  rig.spinePivot.rotation.z = -lean * 0.13 * w;
 
   // Ayunan Paha & Tekukan Lutut Realistis (lutut selalu menekuk ke belakang +X positif di koordinat lokal)
   rig.legL.hipPivot.rotation.set(-sL * strideAmp * w, 0, 0.02);
@@ -427,7 +431,8 @@ export function animateArticulatedHuman(
     rig.armR.shoulderPivot.rotation.set(-0.25 + Math.cos(time * 2.7) * 0.14, 0, -0.1);
     rig.armR.elbowPivot.rotation.set(-0.65 + Math.sin(time * 2.9) * 0.18, 0, 0);
   } else {
-    rig.headPivot.rotation.y = (1 - w) * Math.sin(time * 0.9) * 0.12;
+    // Kepala menoleh lebih dulu ke arah belokan sebelum badan selesai berputar (natural look-ahead ala GTA V!)
+    rig.headPivot.rotation.y = lean * 0.38 * w + (1 - w) * Math.sin(time * 0.9) * 0.11;
     rig.headPivot.rotation.x = 0;
 
     rig.armL.shoulderPivot.rotation.set(-sR * armAmp * w, 0, 0.07);

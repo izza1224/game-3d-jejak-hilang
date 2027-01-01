@@ -49,11 +49,11 @@ export class MinimapRenderer {
     return [[px, pz], ...(best.get(key(end))?.path || []), [goal.x, goal.z]];
   }
 
-  // Petunjuk belokan ala aplikasi peta
+  // Petunjuk belokan ala aplikasi peta (diposisikan rapi di bawah pill jarak agar tidak pernah menimpa!)
   _guide(route) {
     if (!this.banner) {
       this.banner = document.createElement('div');
-      this.banner.style.cssText = 'position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:50;background:#0f7a52;color:#fff;padding:8px 16px;border-radius:12px;font:600 15px sans-serif;pointer-events:none;white-space:nowrap';
+      this.banner.style.cssText = 'position:fixed;top:calc(66px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);z-index:20;background:#0f7a52;color:#fff;padding:6px 14px;border-radius:12px;font:600 13.5px sans-serif;pointer-events:none;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,0.3);border:1.5px solid rgba(244,238,219,0.5)';
       document.body.append(this.banner);
     }
     const pts = route.filter((p, i) => !i || Math.hypot(p[0] - route[i - 1][0], p[1] - route[i - 1][1]) > 1.5);

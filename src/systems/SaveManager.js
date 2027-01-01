@@ -14,10 +14,16 @@ export class SaveManager {
       if (raw) return JSON.parse(raw);
     } catch (_) {}
     return {
-      unlockedNodes: ['node_act1_senja'],
+      unlockedNodes: ['node_malam1'],
       unlockedEndings: [],
+      hasCompletedOnce: false,
       lastActiveSlot: null
     };
+  }
+
+  hasCompletedGame() {
+    const meta = this.getGlobalMeta();
+    return Boolean(meta.hasCompletedOnce || (meta.unlockedEndings && meta.unlockedEndings.length > 0));
   }
 
   saveGlobalMeta(meta) {
@@ -44,6 +50,7 @@ export class SaveManager {
     if (!meta.unlockedNodes.includes(endingId)) {
       meta.unlockedNodes.push(endingId);
     }
+    meta.hasCompletedOnce = true;
     this.saveGlobalMeta(meta);
   }
 
@@ -154,6 +161,7 @@ export class SaveManager {
         this.saveGlobalMeta({
           unlockedNodes: mergedNodes,
           unlockedEndings: mergedEnds,
+          hasCompletedOnce: Boolean(current.hasCompletedOnce || packet.meta.hasCompletedOnce || mergedEnds.length > 0),
           lastActiveSlot: 'slot_1'
         });
       }

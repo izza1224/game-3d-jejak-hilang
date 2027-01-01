@@ -27,6 +27,7 @@ export class NPCAndHorrorManager {
     this._buildBustlingCityCitizens();
     this._buildLiveAITraffic();
     this._buildHighPolyStalkerCar();
+    this._buildBegalMotorMesh();
     this._buildRaincoatApparition();
 
     this.stalkerState = {
@@ -36,7 +37,10 @@ export class NPCAndHorrorManager {
       z: -55,
       heading: 0,
       speed: 0,
-      caughtTimer: 0
+      caughtTimer: 0,
+      retreating: false,
+      tailPath: null,
+      tailIdx: 0
     };
 
     this.apparitionCooldown = 0;
@@ -456,6 +460,80 @@ export class NPCAndHorrorManager {
     this.stalkerCarMesh = g;
   }
 
+  // Motor Begal Misterius (serba hitam tanpa plat, helm gelap penuh + visor tertutup — identitas TIDAK pernah terungkap!)
+  _buildBegalMotorMesh() {
+    const g = new THREE.Group();
+    g.add(createContactShadowMesh(1.05, 2.25, 0.56));
+
+    const matteBlack = new THREE.MeshPhysicalMaterial({
+      color: '#090b10',
+      roughness: 0.32,
+      metalness: 0.58,
+      clearcoat: 0.6
+    });
+    const tireMat = new THREE.MeshStandardMaterial({ color: '#111317', roughness: 0.85 });
+
+    const frame = new THREE.Mesh(new THREE.CapsuleGeometry(0.18, 1.15, 8, 14), matteBlack);
+    frame.rotation.x = Math.PI / 2;
+    frame.position.set(0, 0.58, -0.05);
+    frame.castShadow = true;
+    g.add(frame);
+
+    const fairing = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 0.5, 8, 12), matteBlack);
+    fairing.position.set(0, 0.78, 0.5);
+    fairing.rotation.x = -0.28;
+    g.add(fairing);
+
+    const tireGeo = getTrafficGeo('moto_tire', () => {
+      const tg = new THREE.TorusGeometry(0.23, 0.058, 8, 16);
+      tg.rotateY(Math.PI / 2);
+      return tg;
+    });
+    const wF = new THREE.Mesh(tireGeo, tireMat);
+    wF.position.set(0, 0.28, 0.68);
+    g.add(wF);
+    const wR = new THREE.Mesh(tireGeo, tireMat);
+    wR.position.set(0, 0.28, -0.62);
+    g.add(wR);
+    this.begalWheels = [wF, wR];
+
+    // Lampu sorot tajam + kerucut volumetrik pucat
+    const headMat = new THREE.MeshStandardMaterial({
+      color: '#fef3c7',
+      emissive: new THREE.Color('#f59e0b'),
+      emissiveIntensity: 3.2
+    });
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), headMat);
+    hl.position.set(0, 0.98, 0.62);
+    g.add(hl);
+
+    const beamGeo = new THREE.ConeGeometry(2.1, 13, 14, 1, true);
+    beamGeo.translate(0, -6.5, 0);
+    beamGeo.rotateX(-Math.PI / 2);
+    const beamMat = createVolumetricBeamMaterial('#fde68a', 0.2);
+    const cone = new THREE.Mesh(beamGeo, beamMat);
+    cone.position.set(0, 0.96, 0.65);
+    cone.rotation.x = 0.06;
+    g.add(cone);
+
+    // Pengendara berjaket gelap + helm hitam penuh (wajah tertutup rapat, tanpa identitas!)
+    const rider = createArticulatedHuman({
+      shirtColor: '#111318',
+      pantsColor: '#09090b',
+      skinColor: '#18181b',
+      headgear: 'helmet',
+      headgearColor: '#050608',
+      withShadow: false
+    });
+    rider.root.position.set(0, 0.05, -0.1);
+    animateArticulatedHuman(rider, { isSittingMotor: true, steerAngle: 0 });
+    g.add(rider.root);
+
+    g.visible = false;
+    this.scene.add(g);
+    this.begalMotorMesh = g;
+  }
+
   _buildRaincoatApparition() {
     this.apparitionRig = createArticulatedHuman({
       shirtColor: '#18181b',
@@ -470,19 +548,32 @@ export class NPCAndHorrorManager {
     this.scene.add(this.apparitionMesh);
   }
 
-  spawnStalker(mode, x, z) {
+  spawnStalker(mode, x, z, extra = null) {
     this.stalkerState.active = true;
     this.stalkerState.mode = mode;
     this.stalkerState.x = x;
     this.stalkerState.z = z;
     this.stalkerState.caughtTimer = 0;
-    this.stalkerCarMesh.visible = true;
-    this.stalkerCarMesh.position.set(x, 0, z);
+    this.stalkerState.retreating = false;
+    this.stalkerState.tailPath = extra?.tailPath || null;
+    this.stalkerState.tailIdx = 0;
+
+    const isBegalMoto =
+      mode === 'ambush_chase' || mode === 'watch_warung' || mode === 'tail_target' || mode === 'chase';
+    this.begalMotorMesh.visible = isBegalMoto;
+    this.stalkerCarMesh.visible = !isBegalMoto;
+
+    if (isBegalMoto) {
+      this.begalMotorMesh.position.set(x, 0, z);
+    } else {
+      this.stalkerCarMesh.position.set(x, 0, z);
+    }
   }
 
   stopStalker() {
     this.stalkerState.active = false;
     this.stalkerCarMesh.visible = false;
+    if (this.begalMotorMesh) this.begalMotorMesh.visible = false;
   }
 
   triggerApparitionAt(x, z, faceX, faceZ) {
@@ -630,42 +721,76 @@ export class NPCAndHorrorManager {
       this.mirrorScareActive = false;
     }
 
-    // 6. Pergerakan AI Sedan Hitam Penguntit / Pengejar
+    // 6. Pergerakan AI Begal Bermotor (mengawasi warung, mencegat/mengejar, atau dibuntuti!)
     let caughtPlayer = false;
     if (this.stalkerState.active) {
       const dx = playerPos.x - this.stalkerState.x;
       const dz = playerPos.z - this.stalkerState.z;
       const dist = Math.hypot(dx, dz);
-      this.stalkerState.heading = Math.atan2(dx, dz);
 
-      const playerInSafeAlley =
-        playerPos.x > 82 ||
-        (Math.abs(playerPos.z - 12) < 4.2 && playerPos.x > 6 && playerPos.x < 57) ||
-        (playerPos.z < -17 && playerPos.z > -32 && playerPos.x < -6 && playerPos.x > -61);
-
-      if (this.stalkerState.mode === 'tail') {
-        const desiredSpeed = !playerInSafeAlley && dist > 19 ? 11.2 : 0.0;
-        this.stalkerState.speed = THREE.MathUtils.lerp(this.stalkerState.speed, desiredSpeed, dt * 3);
-      } else if (this.stalkerState.mode === 'chase') {
-        const desiredSpeed = playerInSafeAlley ? 1.8 : 14.0;
-        this.stalkerState.speed = THREE.MathUtils.lerp(this.stalkerState.speed, desiredSpeed, dt * 4);
-
-        if (!playerInSafeAlley && dist < 4.0) {
-          this.stalkerState.caughtTimer += dt;
-          if (this.stalkerState.caughtTimer > 2.3) caughtPlayer = true;
+      if (this.stalkerState.mode === 'watch_warung') {
+        // Diam mengawasi warung dari seberang jalan; mundur kabur ke gelap bila didekati!
+        if (!this.stalkerState.retreating) {
+          this.stalkerState.heading = Math.atan2(12.4 - this.stalkerState.x, 48.2 - this.stalkerState.z);
+          this.stalkerState.speed = 0;
+          if (dist < 10.5) {
+            this.stalkerState.retreating = true;
+            if (onHorrorPulse) onHorrorPulse('begal_retreat');
+          }
         } else {
-          this.stalkerState.caughtTimer = Math.max(0, this.stalkerState.caughtTimer - dt * 0.7);
+          this.stalkerState.heading = Math.PI; // melesat ke utara Jl. Yudistira lalu lenyap
+          this.stalkerState.speed = THREE.MathUtils.lerp(this.stalkerState.speed, 14.5, dt * 3);
+          this.stalkerState.x += Math.sin(this.stalkerState.heading) * this.stalkerState.speed * dt;
+          this.stalkerState.z += Math.cos(this.stalkerState.heading) * this.stalkerState.speed * dt;
+          if (this.stalkerState.z < -45) {
+            this.stopStalker();
+          }
         }
+      } else if (this.stalkerState.mode === 'tail_target' && this.stalkerState.tailPath) {
+        // Malam 4B: Begal melaju di depan menuju Gudang Tua Tepi Kanal agar bisa dibuntuti Raka!
+        const targetPt = this.stalkerState.tailPath[this.stalkerState.tailIdx];
+        if (targetPt) {
+          const tx = targetPt[0] - this.stalkerState.x;
+          const tz = targetPt[1] - this.stalkerState.z;
+          const tDist = Math.hypot(tx, tz);
+          this.stalkerState.heading = Math.atan2(tx, tz);
+          // Menunggu sedikit jika Raka tertinggal jauh agar tidak mustahil dibuntuti
+          const desired = dist > 32 ? 4.2 : dist < 12 ? 12.2 : 9.4;
+          this.stalkerState.speed = THREE.MathUtils.lerp(this.stalkerState.speed, desired, dt * 3);
+          this.stalkerState.x += Math.sin(this.stalkerState.heading) * this.stalkerState.speed * dt;
+          this.stalkerState.z += Math.cos(this.stalkerState.heading) * this.stalkerState.speed * dt;
+          if (tDist < 4.5 && this.stalkerState.tailIdx < this.stalkerState.tailPath.length - 1) {
+            this.stalkerState.tailIdx++;
+          }
+        }
+      } else {
+        // Mode ambush_chase / chase / tail
+        this.stalkerState.heading = Math.atan2(dx, dz);
+        const isChase = this.stalkerState.mode === 'chase' || this.stalkerState.mode === 'ambush_chase';
+        const desiredSpeed = isChase ? 12.2 : dist > 19 ? 10.5 : 0.0;
+        this.stalkerState.speed = THREE.MathUtils.lerp(this.stalkerState.speed, desiredSpeed, dt * 3.8);
+
+        if (isChase && dist < 3.6) {
+          this.stalkerState.caughtTimer += dt;
+          if (this.stalkerState.caughtTimer > 2.2) caughtPlayer = true;
+        } else {
+          this.stalkerState.caughtTimer = Math.max(0, this.stalkerState.caughtTimer - dt * 0.8);
+        }
+
+        this.stalkerState.x += Math.sin(this.stalkerState.heading) * this.stalkerState.speed * dt;
+        this.stalkerState.z += Math.cos(this.stalkerState.heading) * this.stalkerState.speed * dt;
       }
 
-      this.stalkerState.x += Math.sin(this.stalkerState.heading) * this.stalkerState.speed * dt;
-      this.stalkerState.z += Math.cos(this.stalkerState.heading) * this.stalkerState.speed * dt;
-
-      const spin = (this.stalkerState.speed * dt) / 0.34;
-      for (const w of this.stalkerWheels) w.rotation.x += spin;
-
-      this.stalkerCarMesh.position.set(this.stalkerState.x, 0, this.stalkerState.z);
-      this.stalkerCarMesh.rotation.y = this.stalkerState.heading;
+      const spin = (this.stalkerState.speed * dt) / 0.28;
+      if (this.begalMotorMesh.visible) {
+        for (const w of this.begalWheels) w.rotation.x += spin;
+        this.begalMotorMesh.position.set(this.stalkerState.x, 0, this.stalkerState.z);
+        this.begalMotorMesh.rotation.y = this.stalkerState.heading;
+      } else {
+        for (const w of this.stalkerWheels) w.rotation.x += spin;
+        this.stalkerCarMesh.position.set(this.stalkerState.x, 0, this.stalkerState.z);
+        this.stalkerCarMesh.rotation.y = this.stalkerState.heading;
+      }
     }
 
     return {

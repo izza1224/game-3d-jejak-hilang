@@ -4,7 +4,8 @@ import {
   STORY_STAGES,
   INITIAL_CHATS,
   INITIAL_NEWS,
-  ENDINGS_DATA
+  ENDINGS_DATA,
+  NIGHT_CUSTOMERS_MAP
 } from './data/storyScript.js';
 import { Atmosphere } from './world/Atmosphere.js';
 import { WorldBuilder } from './world/WorldBuilder.js';
@@ -14,6 +15,7 @@ import { NPCAndHorrorManager } from './entities/NPCAndHorrorManager.js';
 import { AudioEngine } from './systems/AudioEngine.js';
 import { SaveManager } from './systems/SaveManager.js';
 import { MinimapRenderer } from './systems/MinimapRenderer.js';
+import { BaksoShopSystem } from './systems/BaksoShopSystem.js';
 import { UIManager } from './ui/UIManager.js';
 
 class Garasi17Game {
@@ -48,13 +50,15 @@ class Garasi17Game {
     this.audio = new AudioEngine();
     this.saveManager = new SaveManager();
     this.minimap = new MinimapRenderer(document.getElementById('minimap-canvas'));
+    this.shop = new BaksoShopSystem(this.scene);
+    this._bindShopCallbacks();
 
     this.inTitlePreview = true;
     this.mode = 'foot';
     this.cameraSubMode = 'third';
     this.footFirstPerson = false;
 
-    this.currentStageId = 'act1_read_note';
+    this.currentStageId = 'm1_open_warung';
     this.flags = {};
     this.clues = [];
     this.chats = [...INITIAL_CHATS];
@@ -73,6 +77,7 @@ class Garasi17Game {
     this.ui = new UIManager({
       onStartNewGame: () => this.startNewGame(),
       onContinueLastSave: () => this.continueLastSave(),
+      onSelectNight: (nightOpt) => this.startSpecificNight(nightOpt),
       onQuickSave: () => this.quickSave(),
       onSaveToSlot: (slotId) => this.manualSaveToSlot(slotId),
       onLoadFromSlot: (slotId) => this.loadGameFromSlot(slotId),
@@ -84,6 +89,18 @@ class Garasi17Game {
       onHorn: () => this.triggerHorn(),
       onContextInteract: () => this.tryContextInteract(),
       onContextVehicle: () => this.tryToggleVehicle(),
+      onDiscardDish: () => {
+        this.shop.discardCarriedDish();
+        this.audio.playUiClick();
+        this.ui.showToast('🗑️ Mangkok dikosongkan. Bisa racik ulang di Gerobak.');
+      },
+      onCookStepSfx: (stepType) => {
+        if (stepType === 'bowl') this.audio.playBowlClink();
+        else if (stepType === 'fill') this.audio.playBowlClink();
+        else if (stepType === 'broth') this.audio.playBrothPour();
+        else if (stepType === 'seasoning') this.audio.playSeasoningShake();
+        else if (stepType === 'serve') this.audio.playServeBell();
+      },
       onSpeakLine: (speaker, text) => this.audio.speakIndonesianDialogue(speaker, text),
       onStopVoice: () => this.audio.stopDialogueVoice(),
       onSaveGeminiKey: (key) => {
@@ -111,7 +128,7 @@ class Garasi17Game {
     });
 
     this._bindInputs();
-    this.ui.showTitleScreen(this.saveManager.hasAnySave());
+    this.ui.showTitleScreen(this.saveManager.hasAnySave(), this.saveManager.hasCompletedGame());
 
     window.__garasi17 = this;
 
@@ -119,6 +136,31 @@ class Garasi17Game {
     this.elapsedSec = 0;
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
+  }
+
+  _bindShopCallbacks() {
+    this.shop.onCustomerArrived = (ord) => {
+      this.audio.playOrderPing();
+      if (ord.isDelivery) {
+        this.ui.showToast(`🛵 Pesanan antar masuk dari ${ord.customerName} (${ord.deliveryPoint?.label || ''})! Bungkus di Gerobak [E].`);
+      } else {
+        this.ui.showToast(`🔔 ${ord.customerName} duduk di ${ord.table?.label}! Hampiri & tekan [E] untuk catat pesanan.`);
+      }
+    };
+
+    this.shop.onCustomerLeftAngry = (ord) => {
+      this.audio.playUiClick();
+      this.ui.showToast(`😠 ${ord.customerName} menunggu terlalu lama dan pergi!`);
+    };
+
+    this.shop.onAllCustomersDone = () => {
+      const stage = STORY_STAGES[this.currentStageId];
+      if (stage && stage.isWarungShift && stage.nextStage) {
+        this.audio.playServeBell();
+        this.ui.showToast('✅ Semua pelanggan malam ini sudah dilayani! Kembali ke Gerobak untuk tutup warung.');
+        this.enterStage(stage.nextStage);
+      }
+    };
   }
 
   _bindInputs() {
@@ -146,7 +188,10 @@ class Garasi17Game {
 
       if (e.code === 'Tab' || e.code === 'Escape') {
         e.preventDefault();
-        if (!this.ui.el.phoneModal.classList.contains('hidden')) {
+        if (this.ui.el.cookingModal && !this.ui.el.cookingModal.classList.contains('hidden')) {
+          this.ui.closeCookingModal(true);
+          this.ui.showToast('📝 Racikan disimpan sementara! Lihat nota pesanan di kiri atas lalu tekan [E] di Gerobak untuk lanjut.', 3400);
+        } else if (!this.ui.el.phoneModal.classList.contains('hidden')) {
           this.ui.closePhoneModal();
         } else if (!this.ui.isBlockingOverlayOpen()) {
           this.ui.openPhoneModal('save');
@@ -158,6 +203,7 @@ class Garasi17Game {
 
       if (e.code === 'KeyF') this.tryToggleVehicle();
       else if (e.code === 'KeyE') this.tryContextInteract();
+      else if (e.code === 'KeyG') this.tryToggleWarungDoor();
       else if (e.code === 'KeyC') this.toggleCameraView();
       else if (e.code === 'KeyL') this.toggleActiveLight();
       else if (e.code === 'KeyH') this.triggerHorn();
@@ -211,13 +257,20 @@ class Garasi17Game {
     this.vehicles.setOccupied('car', false);
 
     this.player.x = 6.2;
-    this.player.z = 48.0;
+    this.player.z = 50.8;
     this.player.yaw = Math.PI / 2;
+    this.player.facingYaw = Math.PI / 2;
     this.player.pitch = 0;
     this.player.setFlashlight(false);
 
     this.npcs.stopStalker();
     this.world.setAct5Barricade(false);
+    this.world.setRondaMode(false);
+    this.world.setWarehouseLootVisible(false);
+    this.world.setWarungDoorOpen(false);
+    this.atmosphere.setPowerOutage(false);
+    this.shop.clearAllVisuals();
+    this.shop.totalMoney = 50000;
 
     this.flags = {};
     this.clues = [];
@@ -225,10 +278,55 @@ class Garasi17Game {
     this.news = [...INITIAL_NEWS];
 
     this.atmosphere.setImmediateHour(16.5);
-    this.enterStage('act1_read_note', true);
+    this.enterStage('m1_open_warung', true);
 
     this.ui.showGameHUD();
-    this.ui.showToast('🌇 Pukul 16:30 Senja — Periksa meja Garasi No. 17. Motor & Mobil siap dikendarai!');
+    this.ui.showToast('🌇 16:30 Senja — Dekati Koridor Pintu Kios lalu tekan [E] untuk membuka Rolling Door warung!');
+  }
+
+  startSpecificNight(nightOpt) {
+    if (!nightOpt || !STORY_STAGES[nightOpt.stageId]) return;
+    this.audio.init();
+    this.audio.playUiClick();
+
+    this.inTitlePreview = false;
+    this.mode = 'foot';
+    this.cameraSubMode = 'third';
+    this.footFirstPerson = false;
+
+    this.vehicles.resetVehiclesToGarage();
+    this.vehicles.setOccupied('motor', false);
+    this.vehicles.setOccupied('car', false);
+
+    this.player.x = 6.2;
+    this.player.z = 50.8;
+    this.player.yaw = Math.PI / 2;
+    this.player.facingYaw = Math.PI / 2;
+    this.player.pitch = 0;
+    this.player.setFlashlight(false);
+    this.player.setVisible(true, this.footFirstPerson);
+
+    this.npcs.stopStalker();
+    this.world.setAct5Barricade(false);
+    this.world.setRondaMode(nightOpt.routePath === 'A');
+    this.world.setWarehouseLootVisible(nightOpt.stageId === 'm5b_open_warung');
+    this.world.setWarungDoorOpen(false);
+    this.atmosphere.setPowerOutage(false);
+    this.shop.clearAllVisuals();
+    this.shop.totalMoney = nightOpt.startMoney ?? 50000;
+
+    this.flags = {};
+    if (nightOpt.routePath) this.flags.routePath = nightOpt.routePath;
+    if (nightOpt.stageId === 'm5b_open_warung') this.flags.warehouseLootFound = true;
+    this.clues = [];
+    this.chats = [...INITIAL_CHATS];
+    this.news = [...INITIAL_NEWS];
+
+    this.atmosphere.setImmediateHour(16.5);
+    this.enterStage(nightOpt.stageId, true);
+
+    this.ui.showGameHUD();
+    this.ui.showToast(`🌙 Mode Pilih Malam: Memulai ${nightOpt.tag} — ${nightOpt.title}!`);
   }
 
   continueLastSave() {
@@ -244,7 +342,7 @@ class Garasi17Game {
     const stage = STORY_STAGES[this.currentStageId];
     const clockInfo = this.atmosphere.getFormattedClock();
     return {
-      mapVersion: 2,
+      mapVersion: 3,
       currentStageId: this.currentStageId,
       stageTitle: stage ? stage.noteTitle : this.currentStageId,
       clockStr: `${clockInfo.clock} ${clockInfo.label}`,
@@ -255,6 +353,7 @@ class Garasi17Game {
       footFirstPerson: this.footFirstPerson,
       player: this.player.serialize(),
       vehicles: this.vehicles.serialize(),
+      shop: this.shop.serialize(),
       flags: { ...this.flags },
       clues: [...this.clues],
       chats: [...this.chats],
@@ -268,20 +367,27 @@ class Garasi17Game {
     this.audio.init();
     this.inTitlePreview = false;
 
-    this.currentStageId = snap.currentStageId || 'act1_read_note';
+    // Validasi kompatibilitas save lama (cerita lama -> migrasi aman ke Malam 1 Warung Bakso)
+    const validStage = snap.currentStageId && STORY_STAGES[snap.currentStageId];
+    this.currentStageId = validStage ? snap.currentStageId : 'm1_open_warung';
     this.mode = snap.mode || 'foot';
     this.cameraSubMode = snap.cameraSubMode || 'third';
     this.footFirstPerson = snap.footFirstPerson ?? false;
 
-    // Migrasi aman jika pengguna memuat koordinat save lama ke peta padat baru
-    if (!snap.mapVersion) {
+    if (!snap.mapVersion || !validStage) {
       this.vehicles.resetVehiclesToGarage();
-      this.player.x = 6.2;
-      this.player.z = 48.0;
+      this.player.x = 9.8;
+      this.player.z = 48.2;
     } else {
       this.player.deserialize(snap.player);
       this.vehicles.deserialize(snap.vehicles);
     }
+
+    this.shop.clearAllVisuals();
+    this.shop.deserialize(snap.shop);
+    this.world.setRondaMode(Boolean(snap.flags?.routePath === 'A' && (STORY_STAGES[this.currentStageId]?.nightNumber || 1) >= 4));
+    this.world.setWarehouseLootVisible(Boolean(snap.flags?.warehouseLootFound));
+    this.atmosphere.setPowerOutage(Boolean(snap.flags?.powerOutageActive));
 
     this.vehicles.setOccupied('motor', this.mode === 'motor');
     this.vehicles.setOccupied('car', this.mode === 'car');
@@ -305,6 +411,15 @@ class Garasi17Game {
     const st = STORY_STAGES[this.currentStageId];
     if (st && st.flowchartNode) {
       this.saveManager.unlockFlowchartNode(st.flowchartNode);
+    }
+    if (st && st.musicMood) {
+      this.audio.setMusicMood(st.musicMood);
+    }
+    if (st && st.isWarungShift) {
+      this.world.setWarungDoorOpen(true);
+      this._startWarungShiftForStage(st.id);
+    } else {
+      this.world.setWarungDoorOpen(false);
     }
 
     this.ui.showGameHUD();
@@ -384,7 +499,7 @@ class Garasi17Game {
     this.inTitlePreview = true;
     this.npcs.stopStalker();
     this.atmosphere.setImmediateHour(16.5);
-    this.ui.showTitleScreen(this.saveManager.hasAnySave());
+    this.ui.showTitleScreen(this.saveManager.hasAnySave(), this.saveManager.hasCompletedGame());
   }
 
   getActiveWorldPos() {
@@ -428,6 +543,18 @@ class Garasi17Game {
     }
   }
 
+  tryToggleWarungDoor() {
+    if (this.mode !== 'foot') return;
+    const d = Math.hypot(this.player.x - 8.4, this.player.z - 50.8);
+    if (d > 4.2) {
+      this.ui.showToast('🚪 Dekati Koridor Pintu Kios dulu untuk buka/tutup Rolling Door [G].');
+      return;
+    }
+    const opened = this.world.toggleWarungDoor();
+    this.audio.playUiClick();
+    this.ui.showToast(opened ? '🚪 Pintu Rolling Door Kios DIBUKA!' : '🔒 Pintu Rolling Door Kios DITUTUP RAPAT!');
+  }
+
   triggerHorn() {
     if (this.mode === 'motor' || this.mode === 'car') {
       this.audio.playHorn(this.mode === 'car');
@@ -450,7 +577,7 @@ class Garasi17Game {
       this.player.z = 48.0;
       this.player.setVisible(true, this.footFirstPerson);
     }
-    this.ui.showToast('🚗 Motor & Mobil telah dikembalikan ke Garasi No. 17!');
+    this.ui.showToast('🚗 Motor dikembalikan ke Warung No. 17 & Mobil ke Kos Melati 13B!');
   }
 
   getNearestEnterableVehicle() {
@@ -480,6 +607,7 @@ class Garasi17Game {
       this.player.x = safe.x;
       this.player.z = safe.z;
       this.player.yaw = v.heading;
+      this.player.facingYaw = v.heading;
 
       if (this.atmosphere.nightFactor > 0.45 && !this.player.flashlightOn) {
         this.player.setFlashlight(true);
@@ -498,9 +626,9 @@ class Garasi17Game {
     this.vehicles.setOccupied(near.type, true);
 
     if (near.type === 'motor') {
-      this.ui.showToast('🛵 Mengendarai Motor Bebek Paman (Bisa melewati Portal Gang Sempit!)');
+      this.ui.showToast('🛵 Mengendarai Motor Raka (H 17 RK — bisa lewat Portal Gang Sempit!)');
     } else {
-      this.ui.showToast('🚗 Mengendarai Mobil Sedan Twincam Paman (Lampu jauh & kabin aman!)');
+      this.ui.showToast('🚗 Mengendarai Mobil Raka (H 1998 HN — lampu jauh & kabin lega!)');
     }
   }
 
@@ -508,13 +636,19 @@ class Garasi17Game {
     const stage = STORY_STAGES[this.currentStageId];
     if (!stage) return null;
 
-    if (stage.dynamicCarTrunkWaypoint) {
-      const c = this.vehicles.car;
-      const backX = c.x - Math.sin(c.heading) * 2.4;
-      const backZ = c.z - Math.cos(c.heading) * 2.4;
-      return { x: backX, z: backZ, label: 'Bagasi Mobil Paman (H 1998 HN)' };
+    if (stage.isWarungShift && this.shop.isOpen) {
+      return this.shop.getDynamicWaypoint();
     }
     return stage.waypoint || null;
+  }
+
+  _startWarungShiftForStage(stageId) {
+    const list = NIGHT_CUSTOMERS_MAP[stageId];
+    if (list && list.length > 0) {
+      if (this.ui) this.ui.hasCookDraft = false;
+      this.shop.setupNightCustomers(list, { maxConcurrent: 1 });
+      this.shop.openWarung();
+    }
   }
 
   enterStage(stageId, skipAutoSave = false) {
@@ -528,6 +662,9 @@ class Garasi17Game {
     if (stage.targetHour) {
       this.atmosphere.setTargetHour(stage.targetHour);
     }
+    if (stage.musicMood) {
+      this.audio.setMusicMood(stage.musicMood);
+    }
 
     if (stage.incomingChats && stage.incomingChats.length > 0) {
       for (const ch of stage.incomingChats) {
@@ -538,11 +675,40 @@ class Garasi17Game {
       this.ui.showToast(`📱 Pesan baru di Smartphone dari ${stage.incomingChats[0].sender}!`);
     }
 
-    if (stage.onEnterEffect === 'start_climax_chase') {
-      this.world.setAct5Barricade(true);
-      this.npcs.spawnStalker('chase', 8, -80);
+    if (stage.isWarungShift && !this.shop.isOpen) {
+      this._startWarungShiftForStage(stageId);
+    }
+
+    if (stage.onEnterEffect === 'start_m2_ambush_chase') {
+      const pos = this.getActiveWorldPos();
+      // Spawn begal bermotor tepat di depan/samping Raka di Jl. Arjuna!
+      this.npcs.spawnStalker('ambush_chase', pos.x - 10, pos.z + 18);
       this.audio.playHorrorStinger();
-      this.atmosphere.triggerHorrorPulse(4.0);
+      this.atmosphere.triggerHorrorPulse(3.4);
+      this.ui.showToast('🚨 BEGAL BERMOTOR MENCEGAT! Naik Motor [F] & tancap gas kembali ke Warung Bakso No. 17!', 5000);
+    } else if (stage.onEnterEffect === 'start_m4b_tail_begal') {
+      this.npcs.spawnStalker('tail_target', -46, -34, {
+        tailPath: [
+          [-68, -42],
+          [-68, -80],
+          [0, -80],
+          [34, -76]
+        ]
+      });
+      this.audio.playHorrorStinger();
+      this.ui.showToast('👁️ Itu motor hitam tanpa plat! Buntuti diam-diam naik Motor menuju Gudang Tepi Kanal!', 4800);
+    } else if (stage.onEnterEffect === 'start_m5a_blackout') {
+      this.flags.powerOutageActive = true;
+      this.atmosphere.setPowerOutage(true);
+      this.audio.playPowerOutage();
+      this.npcs.spawnStalker('watch_warung', -5.6, 49.0);
+      this.ui.showToast('⚡ LISTRIK PADAM TOTAL! Lampu jalan mati dan sosok begal mendekati warung!', 5000);
+    } else if (stage.onEnterEffect === 'start_m5b_police_lure') {
+      const pos = this.getActiveWorldPos();
+      this.npcs.spawnStalker('ambush_chase', pos.x - 12, pos.z - 16);
+      this.audio.playHorrorStinger();
+      this.atmosphere.triggerHorrorPulse(3.5);
+      this.ui.showToast('🚨 Begal mengejar dari belakang! Pancing dia terus sampai ke Pos Polisi Perbatasan Bonjol!', 5000);
     }
 
     if (stage.instantEnding) {
@@ -551,27 +717,53 @@ class Garasi17Game {
     }
 
     if (!skipAutoSave) {
-      this.autoSave(`Babak: ${stage.noteTitle}`);
+      this.autoSave(`Malam ${stage.nightNumber || 1}: ${stage.noteTitle}`);
     }
   }
 
   canTriggerCurrentStage() {
     const stage = STORY_STAGES[this.currentStageId];
     if (!stage) return { canInteract: false, prompt: null };
+
+    // Saat jam buka Warung Bakso, interaksi diarahkan ke meja pelanggan, gerobak racik, alamat antar, & pintu koridor kios!
+    if (stage.isWarungShift && this.shop.isOpen) {
+      const pos = this.getActiveWorldPos();
+      const shopInt = this.shop.getNearestShopInteraction(pos.x, pos.z, this.mode);
+      if (shopInt) {
+        return {
+          canInteract: shopInt.type !== 'need_cook_first',
+          autoTrigger: false,
+          shopInteraction: shopInt,
+          prompt: shopInt.prompt,
+          hint: shopInt.type === 'need_cook_first' ? shopInt.prompt : null
+        };
+      }
+      // Di koridor pintu kios: pemain PC maupun HP bisa buka/tutup Rolling Door langsung dengan [E] atau [G]!
+      if (this.mode === 'foot' && Math.hypot(pos.x - 8.2, pos.z - 50.8) <= 2.2) {
+        return {
+          canInteract: true,
+          autoTrigger: false,
+          toggleDoorOnly: true,
+          prompt: this.world.warungDoorOpen ? '🔒 Tutup Pintu Kios [E]' : '🚪 Buka Pintu Kios [E]'
+        };
+      }
+      return { canInteract: false, prompt: null };
+    }
+
     const wp = this.getActiveWaypoint();
     if (!wp) return { canInteract: false, prompt: null };
 
     const pos = this.getActiveWorldPos();
     const dist = Math.hypot(pos.x - wp.x, pos.z - wp.z);
-    const radius = stage.triggerRadius || 5.8;
+    const radius = stage.triggerRadius || 4.8;
 
     if (dist > radius) return { canInteract: false, prompt: null };
 
-    if (stage.requiredMode === 'foot_near_car' && this.mode !== 'foot') {
+    if (stage.requiredMode === 'foot' && this.mode !== 'foot') {
       return {
         canInteract: false,
         prompt: null,
-        hint: 'Parkir / turun jalan kaki [F] untuk memeriksa bagasi belakang Mobil!'
+        hint: 'Turun dari kendaraan [F] dulu untuk berinteraksi di sini!'
       };
     }
 
@@ -593,7 +785,84 @@ class Garasi17Game {
       if (check.hint) this.ui.showToast(check.hint);
       return;
     }
+
+    if (check.toggleDoorOnly) {
+      this.tryToggleWarungDoor();
+      return;
+    }
+
+    if (check.shopInteraction) {
+      this._handleShopInteraction(check.shopInteraction);
+      return;
+    }
+
     this.completeCurrentStageInteraction();
+  }
+
+  _handleShopInteraction(shopInt) {
+    if (shopInt.type === 'take_order') {
+      this.audio.playUiClick();
+      this.shop.takeTableOrder(shopInt.order);
+      if (shopInt.order.orderDialogue && shopInt.order.orderDialogue.length > 0) {
+        this.ui.startDialogue(shopInt.order.orderDialogue, () => {
+          this.ui.showToast(`🥣 Pesanan ${shopInt.order.customerName} dicatat! Racik di Gerobak Bakso [E].`);
+        });
+      } else {
+        this.ui.showToast(`🥣 Pesanan ${shopInt.order.customerName} dicatat! Racik di Gerobak Bakso [E].`);
+      }
+      return;
+    }
+
+    if (shopInt.type === 'open_cooking') {
+      this.audio.playBowlClink();
+      this.ui.openCookingModal(this.shop.activeOrders, (dish) => {
+        this.shop.setCarriedDish(dish);
+        this.ui.showToast(
+          dish.isTakeaway
+            ? '🛍️ Pesanan dibungkus! Naik Motor [F] & antar ke alamat tujuan GPS!'
+            : '🥣 Mangkok siap! Antar ke meja pelanggan [E].'
+        );
+      });
+      return;
+    }
+
+    if (shopInt.type === 'serve_table' || shopInt.type === 'deliver_order') {
+      const ord = shopInt.order;
+      const evalRes = this.shop.serveOrder(ord);
+      if (!evalRes) return;
+      this.audio.playCashPay();
+
+      const payMsg = evalRes.perfect
+        ? `💵 ${ord.customerName}: "${evalRes.reaction}" (+Rp ${evalRes.paid.toLocaleString('id-ID')} & Tip Rp ${evalRes.tip.toLocaleString('id-ID')})`
+        : `⚠️ ${ord.customerName}: "${evalRes.reaction}" (+Rp ${evalRes.paid.toLocaleString('id-ID')})`;
+
+      const finishOrderHook = () => {
+        this.ui.showToast(payMsg, 4200);
+        if (ord.afterServeEffect) {
+          this._triggerCustomStoryEffect(ord.afterServeEffect, ord);
+        }
+      };
+
+      if (ord.afterServeDialogue && ord.afterServeDialogue.length > 0) {
+        const lines = [
+          { speaker: ord.customerName, text: `${evalRes.reaction}` },
+          ...ord.afterServeDialogue
+        ];
+        this.ui.startDialogue(lines, finishOrderHook);
+      } else {
+        finishOrderHook();
+      }
+    }
+  }
+
+  _triggerCustomStoryEffect(effectName) {
+    // Disiapkan untuk event spesial Malam 2–5 (begal mencegat, mengawasi warung, dll.)
+    if (effectName === 'spawn_begal_watch_warung') {
+      this.npcs.spawnStalker('watch_warung', -5.8, 48.5);
+      this.audio.setMusicMood('tense');
+      this.audio.playHorrorStinger();
+      this.ui.showToast('👁️ Di seberang jalan... ada pengendara motor serba gelap diam mengawasi warung!');
+    }
   }
 
   completeCurrentStageInteraction() {
@@ -605,19 +874,28 @@ class Garasi17Game {
       return;
     }
 
-    if (stage.onCompleteEffect === 'refuel_all') {
-      this.vehicles.refuelAll();
-      this.ui.showToast('⛽ Tangki Bensin Mobil & Motor telah diisi penuh 100%!');
-    } else if (stage.onCompleteEffect === 'spawn_stalker_tail_west') {
-      const pos = this.getActiveWorldPos();
-      this.npcs.spawnStalker('tail', pos.x - 14, pos.z - 22);
-      this.audio.playHorrorStinger();
-    } else if (stage.onCompleteEffect === 'horror_stinger_and_stop_stalker') {
+    if (stage.onCompleteEffect === 'open_warung_stage1') {
+      this.world.setWarungDoorOpen(true);
+      this.audio.playServeBell();
+    } else if (stage.onCompleteEffect === 'close_warung') {
+      this.shop.closeWarung();
+      this.world.setWarungDoorOpen(false);
+      this.audio.playUiClick();
+    } else if (stage.onCompleteEffect === 'stop_begal_chase') {
       this.npcs.stopStalker();
-      this.audio.playHorrorStinger();
-      this.atmosphere.triggerHorrorPulse(3.0);
-    } else if (stage.onCompleteEffect === 'stop_stalker') {
+    } else if (stage.onCompleteEffect === 'activate_ronda_decor') {
+      this.world.setRondaMode(true);
+      this.world.setWarungDoorOpen(true);
+      this.audio.playKentongan();
+      this.audio.playServeBell();
+    } else if (stage.onCompleteEffect === 'reveal_warehouse_loot') {
       this.npcs.stopStalker();
+      this.flags.warehouseLootFound = true;
+      this.world.setWarehouseLootVisible(true);
+      this.audio.playHorrorStinger();
+    } else if (stage.onCompleteEffect === 'kentongan_surround') {
+      this.npcs.stopStalker();
+      this.audio.playKentongan();
     }
 
     if (stage.addClue && !this.clues.some((c) => c.id === stage.addClue.id)) {
@@ -628,6 +906,10 @@ class Garasi17Game {
     }
 
     this.ui.startDialogue(stage.dialogue || [], () => {
+      if (stage.onCompleteEffect === 'sleep_end_night') {
+        this._completeNightSleep(stage);
+        return;
+      }
       if (stage.choice) {
         this.autoSave(`Sebelum ${stage.choice.layerLabel}`);
         this.ui.showBranchingChoice(stage.choice, (selectedOpt) => {
@@ -641,6 +923,57 @@ class Garasi17Game {
         this.enterStage(stage.nextStage);
       }
     });
+  }
+
+  _completeNightSleep(stage) {
+    this.audio.playSleepChime();
+    this.autoSave(`Tidur Akhir Malam ${stage.nightNumber || 1}`);
+
+    let nextNightStage = stage.nextNightStage || null;
+    if (!nextNightStage && stage.nextNightByRoute) {
+      const route = this.flags.routePath === 'B' ? 'B' : 'A';
+      nextNightStage = stage.nextNightByRoute[route] || null;
+    }
+    const nextExists = nextNightStage && STORY_STAGES[nextNightStage];
+
+    this.ui.showNightRecap(
+      {
+        badge: `🌙 MALAM ${stage.nightNumber || 1} SELESAI • AUTO-SAVE TERSIMPAN`,
+        title: `Tidur di Kos Melati 13B`,
+        subtitle: nextExists
+          ? `Raka beristirahat dengan tenang. Besok sore Warung Bakso buka lagi pukul 16:30.`
+          : `Malam ${stage.nightNumber || 1} selesai dengan aman! Progres telah tersimpan otomatis.`,
+        earnings: this.shop.nightEarnings,
+        tips: this.shop.nightTips,
+        perfectCount: this.shop.nightPerfectCount,
+        totalServed: this.shop.totalCustomersForNight,
+        totalMoney: this.shop.totalMoney,
+        buttonLabel: nextExists
+          ? `🌅 Bangun & Lanjut Malam ${(stage.nightNumber || 1) + 1}`
+          : '🏠 Kembali ke Menu Utama'
+      },
+      () => {
+        if (nextExists) {
+          this.vehicles.resetVehiclesToGarage();
+          this.vehicles.setOccupied('motor', false);
+          this.vehicles.setOccupied('car', false);
+          this.npcs.stopStalker();
+          this.atmosphere.setPowerOutage(false);
+          this.flags.powerOutageActive = false;
+          this.mode = 'foot';
+          this.player.x = 6.2;
+          this.player.z = 50.8;
+          this.player.yaw = Math.PI / 2;
+          this.player.facingYaw = Math.PI / 2;
+          this.player.setVisible(true, this.footFirstPerson);
+          this.world.setWarungDoorOpen(false);
+          this.atmosphere.setImmediateHour(16.5);
+          this.enterStage(nextNightStage);
+        } else {
+          this.returnToTitle();
+        }
+      }
+    );
   }
 
   _resolveClimaxArrival(escapeType) {
@@ -663,6 +996,24 @@ class Garasi17Game {
     }
   }
 
+  _handleCaughtByBegal() {
+    const stage = STORY_STAGES[this.currentStageId];
+    this.npcs.stopStalker();
+    this.audio.playHorrorStinger();
+    this.atmosphere.triggerHorrorPulse(3.0);
+
+    if (stage && stage.onCaughtEnding) {
+      this.triggerEnding(stage.onCaughtEnding);
+      return;
+    }
+
+    // Jika tertangkap di Malam 2 (kabur naik motor), ulang dari titik aman sebelum kejaran!
+    this.ui.showToast('⚠️ Hampir terkejar begal! Raka banting setang dan coba kabur lagi!', 3600);
+    if (stage && stage.onCaughtRetryStage) {
+      this.enterStage(stage.onCaughtRetryStage, true);
+    }
+  }
+
   triggerEnding(endingId) {
     const endingData = ENDINGS_DATA[endingId];
     if (!endingData) return;
@@ -670,10 +1021,12 @@ class Garasi17Game {
     this.audio.stopDialogueVoice();
     this.npcs.stopStalker();
     this.world.setAct5Barricade(false);
+    this.atmosphere.setPowerOutage(false);
+    this.audio.setMusicMood('ending');
     this.flags.completedEndingVersion1 = endingId;
 
     this.saveManager.unlockEnding(endingId);
-    if (endingId === 'end_bad_framed' || endingId === 'end_bad_missing') {
+    if (endingId === 'end_bad_A' || endingId === 'end_bad_B') {
       this.audio.playHorrorStinger();
     }
 
@@ -698,7 +1051,8 @@ class Garasi17Game {
       moveForward: (up ? 1 : 0) - (down ? 1 : 0),
       moveStrafe: (right ? 1 : 0) - (left ? 1 : 0),
       turnKey: (right ? 1 : 0) - (left ? 1 : 0),
-      sprint: Boolean(sprint)
+      sprint: Boolean(sprint),
+      isDraggingCamera: this.pointerLookActive
     };
   }
 
@@ -719,16 +1073,24 @@ class Garasi17Game {
           this.player.z + footCamInfo.lookDirZ * 10
         );
       } else {
-        const backX = this.player.x - Math.sin(this.player.yaw) * 2.95;
-        const backZ = this.player.z - Math.cos(this.player.yaw) * 2.95;
-        const safe = this.world.resolveCircleCollision(backX, backZ, 0.25, false);
-        this._camPosSmooth.lerp(new THREE.Vector3(safe.x, 2.15, safe.z), Math.min(1, dt * 10));
-        this.camera.position.copy(this._camPosSmooth);
-        this.camera.lookAt(
-          this.player.x + Math.sin(this.player.yaw) * 4,
-          1.42 + Math.sin(this.player.pitch) * 2,
-          this.player.z + Math.cos(this.player.yaw) * 4
+        // Kamera Third-Person orbit halus ala GTA V (bebas putar 360° & nyaman di dalam/luar Kios!)
+        const camDist = 3.1;
+        const pitchElev = THREE.MathUtils.clamp(this.player.pitch, -0.45, 0.55);
+        const horizDist = camDist * Math.cos(pitchElev * 0.65);
+        const desiredY = (footCamInfo?.floorY || 0) + 2.08 - Math.sin(pitchElev) * 1.15;
+        const backX = this.player.x - Math.sin(this.player.yaw) * horizDist;
+        const backZ = this.player.z - Math.cos(this.player.yaw) * horizDist;
+        const safe = this.world.resolveCircleCollision(backX, backZ, 0.3, false);
+
+        this._camPosSmooth.lerp(new THREE.Vector3(safe.x, Math.max(0.85, desiredY), safe.z), Math.min(1, dt * 11));
+        const targetLook = new THREE.Vector3(
+          this.player.x + Math.sin(this.player.yaw) * 1.8,
+          (footCamInfo?.floorY || 0) + 1.48 + Math.sin(pitchElev) * 1.2,
+          this.player.z + Math.cos(this.player.yaw) * 1.8
         );
+        this._camLookSmooth.lerp(targetLook, Math.min(1, dt * 14));
+        this.camera.position.copy(this._camPosSmooth);
+        this.camera.lookAt(this._camLookSmooth);
       }
       return;
     }
@@ -809,6 +1171,8 @@ class Garasi17Game {
     const pos = this.getActiveWorldPos();
     this.atmosphere.update(dt, pos.x, pos.z, this.elapsedSec, paused ? 0 : 0.008);
 
+    this.shop.update(dt, paused, this.elapsedSec);
+
     const npcStatus = paused
       ? {
           caughtPlayer: false,
@@ -824,11 +1188,13 @@ class Garasi17Game {
             this.ui.showToast('👁️ Ada bayangan seseorang di kursi belakang pada Spion Kabin...!');
           } else if (pulseType === 'apparition_vanish') {
             this.ui.showToast('🕯️ Sosok di bawah lampu jalan tiba-tiba lenyap ke dalam kabut...');
+          } else if (pulseType === 'begal_retreat') {
+            this.ui.showToast('🏍️ Pengendara berhelm gelap itu langsung tancap gas menghilang ke utara!');
           }
         });
 
     if (npcStatus.caughtPlayer && !paused) {
-      this.triggerEnding('end_bad_missing');
+      this._handleCaughtByBegal();
       return;
     }
 
@@ -862,14 +1228,21 @@ class Garasi17Game {
       navAngle = pos.heading - targetWorldAngle;
     }
 
+    const isChasedNow =
+      npcStatus.stalkerActive &&
+      (npcStatus.stalkerMode === 'chase' || npcStatus.stalkerMode === 'ambush_chase');
+
     this.audio.updateContinuous({
       mode: paused ? 'none' : this.mode,
       speedKmh,
       nightFactor: this.atmosphere.nightFactor,
-      isChased: npcStatus.stalkerActive && npcStatus.stalkerMode === 'chase',
+      isChased: isChasedNow,
       isWalking: !paused && this.mode === 'foot' && this.player.isWalking,
       dt
     });
+
+    const currentStage = STORY_STAGES[this.currentStageId];
+    this.ui.updateWarungHUD(this.shop, Boolean(currentStage && (currentStage.isWarungShift || this.shop.isOpen)));
 
     this.ui.updateHUD({
       mode: this.mode,
@@ -881,10 +1254,10 @@ class Garasi17Game {
       distanceMeters: distMeters,
       navAngleRad: navAngle,
       clockInfo: this.atmosphere.getFormattedClock(),
-      stage: STORY_STAGES[this.currentStageId],
+      stage: currentStage,
       interactPrompt: stageCheck.prompt,
       vehiclePrompt,
-      isChased: npcStatus.stalkerActive && npcStatus.stalkerMode === 'chase',
+      isChased: isChasedNow,
       stalkerActive: npcStatus.stalkerActive,
       mirrorScareActive: npcStatus.mirrorScareActive
     });

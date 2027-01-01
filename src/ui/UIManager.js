@@ -1,12 +1,17 @@
 import { FLOWCHART_NODES } from '../data/storyScript.js';
+import { BAKSO_MENUS, BAKSO_MENU_LIST, formatOrderSummary } from '../data/baksoMenuData.js';
 
 const APP_HEADERS = {
   save: { icon: '💾', title: 'Cloud Save & Memori', sub: 'Simpan & Lanjut Kapan Saja' },
   chat: { icon: '💬', title: 'OteweChat Messenger', sub: 'Online • Distrik Yudistira' },
-  clues: { icon: '🔍', title: 'Galeri Bukti & Berita', sub: 'Catatan Investigasi Raka' },
-  flowchart: { icon: '🌳', title: 'Peta Alur Cerita', sub: '3 Lapis Pilihan & 4 Ending' },
-  settings: { icon: '⚙️', title: 'Setelan Perangkat', sub: 'Kontrol, Voice ID & Visual' }
+  clues: { icon: '🔍', title: 'Catatan & Berita Kota', sub: 'Catatan Warung Bakso Raka' },
+  flowchart: { icon: '🌳', title: 'Peta Alur 5 Malam', sub: 'Jalur A & B • 4 Ending' },
+  settings: { icon: '⚙️', title: 'Setelan Perangkat', sub: 'Kontrol, Audio & Visual' }
 };
+
+function formatRupiah(amount) {
+  return 'Rp ' + Math.round(amount || 0).toLocaleString('id-ID');
+}
 
 export class UIManager {
   constructor(callbacks) {
@@ -36,6 +41,19 @@ export class UIManager {
     this.onDialogueDone = null;
     this.toastTimer = null;
 
+    // State modal meracik bakso 5 langkah (draft tersimpan saat ditutup sementara untuk cek nota!)
+    this.hasCookDraft = false;
+    this.cookState = {
+      step: 1,
+      isTakeaway: false,
+      menuId: 'bakso_biasa',
+      kuahBanyak: false,
+      pedas: true,
+      kecap: true
+    };
+    this.onCookComplete = null;
+    this.onRecapContinue = null;
+
     this._cacheElements();
     this._initFilmGrainTexture();
     this._bindEvents();
@@ -47,8 +65,37 @@ export class UIManager {
       titleScreen: document.getElementById('title-screen'),
       btnContinueLast: document.getElementById('btn-continue-last'),
       btnNewGame: document.getElementById('btn-new-game'),
+      btnOpenNightSelect: document.getElementById('btn-open-night-select'),
       btnOpenLoadTitle: document.getElementById('btn-open-load-title'),
       btnOpenFlowchartTitle: document.getElementById('btn-open-flowchart-title'),
+
+      ordersHudPanel: document.getElementById('orders-hud-panel'),
+      hudMoneyBadge: document.getElementById('hud-money-badge'),
+      hudShiftProgress: document.getElementById('hud-shift-progress'),
+      hudCarriedDish: document.getElementById('hud-carried-dish'),
+      hudCarriedLabel: document.getElementById('hud-carried-label'),
+      btnDiscardDish: document.getElementById('btn-discard-dish'),
+      ordersCardsList: document.getElementById('orders-cards-list'),
+
+      cookingModal: document.getElementById('cooking-modal'),
+      btnMinimizeCooking: document.getElementById('btn-minimize-cooking'),
+      btnCloseCooking: document.getElementById('btn-close-cooking'),
+      cookingOrdersRef: document.getElementById('cooking-orders-ref'),
+      cookingStepper: document.getElementById('cooking-stepper'),
+      cookingStepBody: document.getElementById('cooking-step-body'),
+      cookingPreviewPill: document.getElementById('cooking-preview-pill'),
+      btnCookPrev: document.getElementById('btn-cook-prev'),
+      btnCookNext: document.getElementById('btn-cook-next'),
+
+      nightRecapOverlay: document.getElementById('night-recap-overlay'),
+      recapBadge: document.getElementById('recap-badge'),
+      recapTitle: document.getElementById('recap-title'),
+      recapSubtitle: document.getElementById('recap-subtitle'),
+      recapEarnings: document.getElementById('recap-earnings'),
+      recapTips: document.getElementById('recap-tips'),
+      recapPerfect: document.getElementById('recap-perfect'),
+      recapTotalMoney: document.getElementById('recap-total-money'),
+      btnRecapContinue: document.getElementById('btn-recap-continue'),
 
       hud: document.getElementById('game-hud'),
       vignette: document.getElementById('horror-vignette'),
@@ -135,10 +182,15 @@ export class UIManager {
       endingCliffTitle: document.getElementById('ending-cliffhanger-title'),
       endingCliffText: document.getElementById('ending-cliffhanger-text'),
       endingStatsBar: document.getElementById('ending-stats-bar'),
+      btnEndingNightSelect: document.getElementById('btn-ending-night-select'),
       btnEndingReloadChoice: document.getElementById('btn-ending-reload-choice'),
       btnEndingFlowchart: document.getElementById('btn-ending-view-flowchart'),
       btnEndingExportV2: document.getElementById('btn-ending-export-v2'),
-      btnEndingMainMenu: document.getElementById('btn-ending-main-menu')
+      btnEndingMainMenu: document.getElementById('btn-ending-main-menu'),
+
+      nightSelectModal: document.getElementById('night-select-modal'),
+      btnCloseNightSelect: document.getElementById('btn-close-night-select'),
+      nightSelectList: document.getElementById('night-select-list')
     };
   }
 
@@ -180,6 +232,15 @@ export class UIManager {
   _bindEvents() {
     this.el.btnNewGame.addEventListener('click', () => this.cb.onStartNewGame());
     this.el.btnContinueLast.addEventListener('click', () => this.cb.onContinueLastSave());
+    if (this.el.btnOpenNightSelect) {
+      this.el.btnOpenNightSelect.addEventListener('click', () => this.openNightSelectModal());
+    }
+    if (this.el.btnEndingNightSelect) {
+      this.el.btnEndingNightSelect.addEventListener('click', () => this.openNightSelectModal());
+    }
+    if (this.el.btnCloseNightSelect) {
+      this.el.btnCloseNightSelect.addEventListener('click', () => this.closeNightSelectModal());
+    }
     this.el.btnOpenLoadTitle.addEventListener('click', () => this.openPhoneModal('save'));
     this.el.btnOpenFlowchartTitle.addEventListener('click', () => this.openPhoneModal('flowchart'));
 
@@ -197,6 +258,35 @@ export class UIManager {
 
     this.el.btnContextInteract.addEventListener('click', () => this.cb.onContextInteract());
     this.el.btnContextVehicle.addEventListener('click', () => this.cb.onContextVehicle());
+
+    if (this.el.btnDiscardDish) {
+      this.el.btnDiscardDish.addEventListener('click', () => {
+        if (this.cb.onDiscardDish) this.cb.onDiscardDish();
+      });
+    }
+    if (this.el.btnMinimizeCooking) {
+      this.el.btnMinimizeCooking.addEventListener('click', () => {
+        this.closeCookingModal(true);
+        this.showToast('📝 Racikan disimpan sementara! Lihat nota pesanan di kiri atas lalu tekan [E] di Gerobak untuk lanjut.', 3800);
+      });
+    }
+    if (this.el.btnCloseCooking) {
+      this.el.btnCloseCooking.addEventListener('click', () => this.closeCookingModal(false));
+    }
+    if (this.el.btnCookPrev) {
+      this.el.btnCookPrev.addEventListener('click', () => this._cookPrevStep());
+    }
+    if (this.el.btnCookNext) {
+      this.el.btnCookNext.addEventListener('click', () => this._cookNextStep());
+    }
+    if (this.el.btnRecapContinue) {
+      this.el.btnRecapContinue.addEventListener('click', () => {
+        this.el.nightRecapOverlay.classList.add('hidden');
+        const cb = this.onRecapContinue;
+        this.onRecapContinue = null;
+        if (cb) cb();
+      });
+    }
 
     this.el.btnDialogueNext.addEventListener('click', () => this.advanceDialogue());
     this.el.btnReplayVoice.addEventListener('click', () => {
@@ -327,12 +417,55 @@ export class UIManager {
     this.el.btnContinueLast.classList.toggle('hidden', !hasSave);
   }
 
-  showTitleScreen(hasSave) {
+  showTitleScreen(hasSave, hasCompleted = false) {
     this.refreshTitleContinueButton(hasSave);
+    if (this.el.btnOpenNightSelect) {
+      this.el.btnOpenNightSelect.classList.toggle('hidden', !hasCompleted);
+    }
     this.el.titleScreen.classList.remove('hidden');
     this.el.hud.classList.add('hidden');
     this.el.endingScreen.classList.add('hidden');
     this.el.rearviewMirror.classList.add('hidden');
+  }
+
+  openNightSelectModal() {
+    if (!this.el.nightSelectModal || !this.el.nightSelectList) return;
+    this.resetTouchInputs();
+    const nights = [
+      { stageId: 'm1_open_warung', tag: 'Malam 1', title: 'Buka Perdana Warung Bakso', desc: 'Belajar meracik bakso 5 langkah, melayani 6 warga, & dengar cerita rawan begal.', routePath: null, startMoney: 50000 },
+      { stageId: 'm2_open_warung', tag: 'Malam 2', title: 'Dicegat Begal di Jalan Arjuna', desc: 'Antar pesanan malam ke ujung jalan sepi, lalu kabur naik Motor ke warung!', routePath: null, startMoney: 160000 },
+      { stageId: 'm3_open_warung', tag: 'Malam 3', title: 'Mata di Seberang Jalan (Pilihan 1)', desc: 'Begal mengawasi warung; tentukan Jalur A (Ronda) atau Jalur B (Selidiki Sendiri).', routePath: null, startMoney: 270000 },
+      { stageId: 'm4a_open_warung', tag: 'Malam 4A • Jalur A', title: 'Warung Jadi Pos Ronda', desc: 'Antar bakso ke 3 Pos Ronda warga & temukan kejanggalan jadwal ronda bocor.', routePath: 'A', startMoney: 380000 },
+      { stageId: 'm5a_open_warung', tag: 'Malam 5A • Jalur A', title: 'Listrik Padam Total (Pilihan 2A)', desc: 'Hadapi begal saat listrik padam: Kepung Bersama Warga (Good) atau Kejar Sendirian (Bad).', routePath: 'A', startMoney: 490000 },
+      { stageId: 'm4b_open_warung', tag: 'Malam 4B • Jalur B', title: 'Gudang Rampasan Tepi Kanal', desc: 'Antar pesanan ke area rawan lalu buntuti motor hitam ke Gudang Tua Tepi Kanal.', routePath: 'B', startMoney: 380000 },
+      { stageId: 'm5b_open_warung', tag: 'Malam 5B • Jalur B', title: 'Nota Tantangan Begal (Pilihan 2B)', desc: 'Terima nota tantangan: Pancing ke Pos Polisi (Good) atau Temui di Gudang (Bad).', routePath: 'B', startMoney: 490000 }
+    ];
+
+    this.el.nightSelectList.innerHTML = '';
+    for (const item of nights) {
+      const btn = document.createElement('button');
+      btn.className = 'night-select-item';
+      btn.innerHTML = `
+        <div class="night-select-item-top">
+          <span>${item.title}</span>
+          <span class="order-seat-badge">${item.tag}</span>
+        </div>
+        <div class="night-select-item-sub">${item.desc}</div>
+      `;
+      btn.addEventListener('click', () => {
+        this.closeNightSelectModal();
+        if (this.cb.onSelectNight) this.cb.onSelectNight(item);
+      });
+      this.el.nightSelectList.appendChild(btn);
+    }
+
+    this.el.nightSelectModal.classList.remove('hidden');
+  }
+
+  closeNightSelectModal() {
+    if (this.el.nightSelectModal) {
+      this.el.nightSelectModal.classList.add('hidden');
+    }
   }
 
   showGameHUD() {
@@ -360,8 +493,308 @@ export class UIManager {
       !this.el.dialogueOverlay.classList.contains('hidden') ||
       !this.el.choiceOverlay.classList.contains('hidden') ||
       !this.el.phoneModal.classList.contains('hidden') ||
-      !this.el.endingScreen.classList.contains('hidden')
+      !this.el.endingScreen.classList.contains('hidden') ||
+      (this.el.cookingModal && !this.el.cookingModal.classList.contains('hidden')) ||
+      (this.el.nightRecapOverlay && !this.el.nightRecapOverlay.classList.contains('hidden')) ||
+      (this.el.nightSelectModal && !this.el.nightSelectModal.classList.contains('hidden'))
     );
+  }
+
+  // ==================== HUD WARUNG BAKSO & BAR KESABARAN ====================
+  updateWarungHUD(shop, showPanel) {
+    if (!this.el.ordersHudPanel) return;
+    if (!showPanel || !shop) {
+      this.el.ordersHudPanel.classList.add('hidden');
+      this._lastWarungSig = '';
+      return;
+    }
+
+    // Throttle DOM rebuild agar 60 FPS tetap sangat ringan di PC maupun HP
+    const sig = `${shop.totalMoney}|${shop.completedCount}/${shop.totalCustomersForNight}|${
+      shop.carriedDish ? JSON.stringify(shop.carriedDish) : 'none'
+    }|${shop.activeOrders.map((o) => `${o.id}:${o.state}:${Math.round(o.patience)}`).join(',')}`;
+    if (sig === this._lastWarungSig) return;
+    this._lastWarungSig = sig;
+
+    this.el.ordersHudPanel.classList.remove('hidden');
+    this.el.hudMoneyBadge.textContent = `💰 ${formatRupiah(shop.totalMoney)}`;
+    this.el.hudShiftProgress.textContent = `🍜 ${shop.completedCount}/${shop.totalCustomersForNight}`;
+
+    if (shop.carriedDish) {
+      const m = BAKSO_MENUS[shop.carriedDish.menuId] || BAKSO_MENUS.bakso_biasa;
+      const pack = shop.carriedDish.isTakeaway ? '🛍️ Bungkus' : '🥣 Mangkok';
+      const tags = [];
+      tags.push(shop.carriedDish.pedas ? 'Pedas' : 'Tdk pedas');
+      if (!shop.carriedDish.kecap) tags.push('Tnp kecap');
+      if (shop.carriedDish.kuahBanyak) tags.push('Kuah byk');
+      this.el.hudCarriedLabel.textContent = `${pack}: ${m.name} (${tags.join(', ')})`;
+      this.el.hudCarriedDish.classList.remove('hidden');
+    } else {
+      this.el.hudCarriedDish.classList.add('hidden');
+    }
+
+    this.el.ordersCardsList.innerHTML = '';
+    for (const ord of shop.activeOrders) {
+      const pct = Math.max(0, Math.min(100, Math.round((ord.patience / ord.maxPatience) * 100)));
+      const barColor = pct > 55 ? '#16a34a' : pct > 25 ? '#eab308' : '#dc2626';
+      const seatLabel = ord.isDelivery ? '🛵 Antar Motor' : ord.table?.label || 'Meja';
+
+      let detailText = '';
+      if (ord.state === 'walking_in') {
+        detailText = `🚶 Sedang berjalan masuk menuju ${ord.table?.label || 'meja'}...`;
+      } else if (ord.state === 'waiting_order') {
+        detailText = '📝 Sudah duduk — hampiri meja [E] untuk catat pesanan.';
+      } else if (ord.isDelivery) {
+        detailText = `📦 ${formatOrderSummary(ord)} → ${ord.deliveryPoint?.label || 'Alamat'}`;
+      } else {
+        detailText = `🍲 ${formatOrderSummary(ord)}`;
+      }
+
+      const card = document.createElement('div');
+      card.className = `order-hud-card ${ord.isDelivery ? 'delivery-card' : ''}`;
+      card.innerHTML = `
+        <div class="order-hud-top">
+          <span>${ord.customerName}</span>
+          <span class="order-seat-badge ${ord.isDelivery ? 'delivery-badge' : ''}">${seatLabel}</span>
+        </div>
+        <div class="order-hud-detail">${detailText}</div>
+        <div class="patience-track">
+          <div class="patience-fill" style="width:${pct}%;background:${barColor};"></div>
+        </div>
+      `;
+      this.el.ordersCardsList.appendChild(card);
+    }
+  }
+
+  // ==================== MODAL MERACIK BAKSO 5 LANGKAH ====================
+  openCookingModal(activeOrders, onComplete) {
+    this.resetTouchInputs();
+    this.onCookComplete = onComplete;
+
+    // Jika sebelumnya ditutup sementara pakai "Cek Nota", lanjutkan racikan terakhir tanpa reset!
+    if (!this.hasCookDraft) {
+      this.cookState = {
+        step: 1,
+        isTakeaway: false,
+        menuId: 'bakso_biasa',
+        kuahBanyak: false,
+        pedas: true,
+        kecap: true
+      };
+      this.hasCookDraft = true;
+    }
+
+    // Referensi nota pesanan aktif tampil jelas dengan badge permintaan khusus
+    const activeKnown = (activeOrders || []).filter((o) => o.state !== 'waiting_order' && o.state !== 'walking_in');
+    if (activeKnown.length === 0) {
+      this.el.cookingOrdersRef.innerHTML =
+        '<strong>💡 Nota Pesanan:</strong> Belum ada pesanan tercatat. Hampiri pelanggan yang sudah duduk [E] dulu agar tahu pesanannya!';
+    } else {
+      const lines = activeKnown.map((o) => {
+        const menu = BAKSO_MENUS[o.menuId] || BAKSO_MENUS.bakso_biasa;
+        const tag = o.isDelivery ? '🛵 Bungkus Antar' : `🪑 ${o.table?.label || 'Meja'}`;
+        const chips = [
+          `<span class="cook-ref-chip">${menu.icon} ${menu.name}</span>`,
+          `<span class="cook-ref-chip">${o.tidakPedas ? '😌 Tidak Pedas' : '🌶️ Pedas'}</span>`,
+          `<span class="cook-ref-chip">${o.tanpaKecap ? '🚫 Tanpa Kecap' : '🫙 Pakai Kecap'}</span>`,
+          `<span class="cook-ref-chip">${o.kuahBanyak ? '🍲 Kuah Banyak' : '🥄 Kuah Normal'}</span>`
+        ].join('');
+        return `<div><strong>📝 Nota ${tag} (${o.customerName}):</strong><div style="margin-top:3px;">${chips}</div></div>`;
+      });
+      this.el.cookingOrdersRef.innerHTML = lines.join('');
+    }
+
+    this._renderCookingStep();
+    this.el.cookingModal.classList.remove('hidden');
+  }
+
+  closeCookingModal(keepDraft = false) {
+    this.el.cookingModal.classList.add('hidden');
+    if (!keepDraft) {
+      this.hasCookDraft = false;
+    }
+    this.onCookComplete = null;
+  }
+
+  _cookPrevStep() {
+    if (this.cookState.step > 1) {
+      this.cookState.step--;
+      this._renderCookingStep();
+    }
+  }
+
+  _cookNextStep() {
+    if (this.cookState.step < 5) {
+      const sfxMap = { 1: 'bowl', 2: 'fill', 3: 'broth', 4: 'seasoning' };
+      if (this.cb.onCookStepSfx) this.cb.onCookStepSfx(sfxMap[this.cookState.step]);
+      this.cookState.step++;
+      this._renderCookingStep();
+    } else {
+      // Langkah 5: Sajikan!
+      if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('serve');
+      const dish = {
+        isTakeaway: Boolean(this.cookState.isTakeaway),
+        menuId: this.cookState.menuId,
+        kuahBanyak: Boolean(this.cookState.kuahBanyak),
+        pedas: Boolean(this.cookState.pedas),
+        kecap: Boolean(this.cookState.kecap)
+      };
+      const done = this.onCookComplete;
+      this.closeCookingModal();
+      if (done) done(dish);
+    }
+  }
+
+  _renderCookingStep() {
+    const s = this.cookState;
+    const pills = this.el.cookingStepper.querySelectorAll('.cook-step-pill');
+    pills.forEach((p) => {
+      const n = Number(p.dataset.step);
+      p.classList.toggle('active', n === s.step);
+      p.classList.toggle('done', n < s.step);
+    });
+
+    this.el.btnCookPrev.style.visibility = s.step === 1 ? 'hidden' : 'visible';
+    this.el.btnCookNext.textContent = s.step === 5 ? '🔔 Sajikan Sekarang!' : 'Lanjut ▸';
+
+    const menuObj = BAKSO_MENUS[s.menuId] || BAKSO_MENUS.bakso_biasa;
+    this.el.cookingPreviewPill.textContent = `${s.isTakeaway ? '🛍️ Bungkus' : '🥣 Mangkok'} • ${menuObj.name}`;
+
+    const body = this.el.cookingStepBody;
+    body.innerHTML = '';
+
+    if (s.step === 1) {
+      body.innerHTML = '<div class="cook-step-heading">Langkah 1/5 — Ambil Mangkok atau Bungkus Antar:</div>';
+      const grid = document.createElement('div');
+      grid.className = 'cook-options-grid';
+      const opts = [
+        { val: false, title: '🥣 Ambil Mangkok Keramik', sub: 'Untuk pelanggan makan di meja warung.' },
+        { val: true, title: '🛍️ Bungkus Plastik Antar', sub: 'Untuk pesanan antar naik Motor ke alamat warga.' }
+      ];
+      for (const o of opts) {
+        const b = document.createElement('button');
+        b.className = `cook-choice-btn ${s.isTakeaway === o.val ? 'selected' : ''}`;
+        b.innerHTML = `<div class="cook-choice-title">${o.title}</div><div class="cook-choice-sub">${o.sub}</div>`;
+        b.addEventListener('click', () => {
+          s.isTakeaway = o.val;
+          if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('bowl');
+          this._renderCookingStep();
+        });
+        grid.appendChild(b);
+      }
+      body.appendChild(grid);
+    } else if (s.step === 2) {
+      body.innerHTML = '<div class="cook-step-heading">Langkah 2/5 — Masukkan Isi Menu Bakso:</div>';
+      const grid = document.createElement('div');
+      grid.className = 'cook-options-grid';
+      for (const m of BAKSO_MENU_LIST) {
+        const b = document.createElement('button');
+        b.className = `cook-choice-btn ${s.menuId === m.id ? 'selected' : ''}`;
+        b.innerHTML = `
+          <div class="cook-choice-title">${m.icon} ${m.name}</div>
+          <div class="cook-choice-sub">${m.desc} • <strong>${formatRupiah(m.price)}</strong></div>
+        `;
+        b.addEventListener('click', () => {
+          s.menuId = m.id;
+          if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('fill');
+          this._renderCookingStep();
+        });
+        grid.appendChild(b);
+      }
+      body.appendChild(grid);
+    } else if (s.step === 3) {
+      body.innerHTML = '<div class="cook-step-heading">Langkah 3/5 — Tuang Kuah Kaldu Panas:</div>';
+      const grid = document.createElement('div');
+      grid.className = 'cook-options-grid';
+      const opts = [
+        { val: false, title: '🥄 Kuah Normal', sub: 'Takaran kuah kaldu standar 2 sendok sayur.' },
+        { val: true, title: '🍲 Kuah Banyak', sub: 'Tuang ekstra kuah panas segar sampai penuh.' }
+      ];
+      for (const o of opts) {
+        const b = document.createElement('button');
+        b.className = `cook-choice-btn ${s.kuahBanyak === o.val ? 'selected' : ''}`;
+        b.innerHTML = `<div class="cook-choice-title">${o.title}</div><div class="cook-choice-sub">${o.sub}</div>`;
+        b.addEventListener('click', () => {
+          s.kuahBanyak = o.val;
+          if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('broth');
+          this._renderCookingStep();
+        });
+        grid.appendChild(b);
+      }
+      body.appendChild(grid);
+    } else if (s.step === 4) {
+      body.innerHTML = '<div class="cook-step-heading">Langkah 4/5 — Atur Bumbu Sambal & Kecap:</div>';
+      const grid = document.createElement('div');
+      grid.className = 'cook-options-grid';
+
+      const bPedas = document.createElement('button');
+      bPedas.className = `cook-choice-btn ${s.pedas ? 'selected' : ''}`;
+      bPedas.innerHTML = '<div class="cook-choice-title">🌶️ Pakai Sambal (Pedas)</div><div class="cook-choice-sub">Tambahkan sambal rawit segar.</div>';
+      bPedas.addEventListener('click', () => {
+        s.pedas = true;
+        if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('seasoning');
+        this._renderCookingStep();
+      });
+
+      const bNoPedas = document.createElement('button');
+      bNoPedas.className = `cook-choice-btn ${!s.pedas ? 'selected' : ''}`;
+      bNoPedas.innerHTML = '<div class="cook-choice-title">😌 Tidak Pedas</div><div class="cook-choice-sub">Tanpa sambal sama sekali.</div>';
+      bNoPedas.addEventListener('click', () => {
+        s.pedas = false;
+        if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('seasoning');
+        this._renderCookingStep();
+      });
+
+      const bKecap = document.createElement('button');
+      bKecap.className = `cook-choice-btn ${s.kecap ? 'selected' : ''}`;
+      bKecap.innerHTML = '<div class="cook-choice-title">🫙 Pakai Kecap Manis</div><div class="cook-choice-sub">Tambahkan kecap manis standar.</div>';
+      bKecap.addEventListener('click', () => {
+        s.kecap = true;
+        if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('seasoning');
+        this._renderCookingStep();
+      });
+
+      const bNoKecap = document.createElement('button');
+      bNoKecap.className = `cook-choice-btn ${!s.kecap ? 'selected' : ''}`;
+      bNoKecap.innerHTML = '<div class="cook-choice-title">🚫 Tanpa Kecap</div><div class="cook-choice-sub">Kuah bening tanpa kecap manis.</div>';
+      bNoKecap.addEventListener('click', () => {
+        s.kecap = false;
+        if (this.cb.onCookStepSfx) this.cb.onCookStepSfx('seasoning');
+        this._renderCookingStep();
+      });
+
+      grid.appendChild(bPedas);
+      grid.appendChild(bNoPedas);
+      grid.appendChild(bKecap);
+      grid.appendChild(bNoKecap);
+      body.appendChild(grid);
+    } else if (s.step === 5) {
+      body.innerHTML = `
+        <div class="cook-step-heading">Langkah 5/5 — Cek Ulang & Sajikan!</div>
+        <div class="cook-summary-box">
+          <div><strong>Wadah:</strong> ${s.isTakeaway ? '🛍️ Bungkus Plastik (Antar Motor)' : '🥣 Mangkok Keramik (Makan di Tempat)'}</div>
+          <div><strong>Menu:</strong> ${menuObj.icon} ${menuObj.name} (${formatRupiah(menuObj.price)})</div>
+          <div><strong>Kuah:</strong> ${s.kuahBanyak ? '🍲 Kuah Banyak' : '🥄 Kuah Normal'}</div>
+          <div><strong>Sambal:</strong> ${s.pedas ? '🌶️ Pedas (Pakai Sambal)' : '😌 Tidak Pedas'}</div>
+          <div><strong>Kecap:</strong> ${s.kecap ? '🫙 Pakai Kecap Manis' : '🚫 Tanpa Kecap'}</div>
+        </div>
+      `;
+    }
+  }
+
+  // ==================== MODAL REKAP TIDUR / AKHIR MALAM ====================
+  showNightRecap({ badge, title, subtitle, earnings, tips, perfectCount, totalServed, totalMoney, buttonLabel }, onContinue) {
+    this.resetTouchInputs();
+    this.onRecapContinue = onContinue;
+    this.el.recapBadge.textContent = badge || '🌙 MALAM SELESAI • AUTO-SAVE TERSIMPAN';
+    this.el.recapTitle.textContent = title || 'Istirahat di Kos Melati 13B';
+    this.el.recapSubtitle.textContent = subtitle || '';
+    this.el.recapEarnings.textContent = formatRupiah(earnings);
+    this.el.recapTips.textContent = formatRupiah(tips);
+    this.el.recapPerfect.textContent = `${perfectCount} / ${totalServed}`;
+    this.el.recapTotalMoney.textContent = formatRupiah(totalMoney);
+    this.el.btnRecapContinue.textContent = buttonLabel || '🌅 Lanjut';
+    this.el.nightRecapOverlay.classList.remove('hidden');
   }
 
   updateHUD({
