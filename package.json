@@ -1,0 +1,13 @@
+{
+  "name": "garasi-no-17-jejak-senja",
+  "version": "1.0.0",
+  "description": "Game 3D Misteri Pembunuhan & Horor Indonesia berbasis Three.js dan OpenStreetMap (Versi 1)",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "three": "0.182.0"
+  }
+}

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#162e26" />
+  <title>GARASI NO. 17: JEJAK SENJA — Episode 1 (Three.js + OpenStreetMap)</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Kanvas Utama 3D Three.js -->
+  <div id="canvas-container"></div>
+
+  <!-- Film Grain Sinematik Ringan (0ms GPU WebGL Cost) + Vignette Atmosfer -->
+  <div id="film-grain-layer"></div>
+  <div id="horror-vignette"></div>
+
+  <!-- Spion Tengah Kabin Mobil -->
+  <div id="car-rearview-mirror" class="hidden">
+    <div class="mirror-frame">
+      <div class="mirror-label">SPION KABIN</div>
+      <div id="mirror-scene" class="mirror-road">
+        <div class="mirror-headlights hidden" id="mirror-stalker-lights"></div>
+        <div class="mirror-apparition hidden" id="mirror-apparition-silhouette"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LAYAR MENU UTAMA (TITLE SCREEN) ================= -->
+  <section id="title-screen" class="overlay-screen">
+    <div class="title-card">
+      <div class="episode-pill">VERSI 1 • PBR &amp; HIGH-POLY • THREE.JS + OPENSTREETMAP</div>
+      <h1 class="game-title">GARASI NO. 17</h1>
+      <h2 class="game-subtitle">JEJAK SENJA DI JALAN YUDISTIRA</h2>
+      <p class="game-tagline">
+        Kelilingi kota yang hidup sejak sore keemasan dengan <strong>Motor &amp; Mobil</strong>,
+        dengarkan kesaksian warga ber-<strong>Voice Bahasa Indonesia</strong>, dan pecahkan misteri malam dalam
+        <strong>3 lapis pilihan bercabang</strong>.
+      </p>
+
+      <div class="title-actions">
+        <button id="btn-continue-last" class="btn-primary btn-gold hidden">▶ Lanjutkan Simpanan Terakhir</button>
+        <button id="btn-new-game" class="btn-primary">🌅 Mulai Permainan Baru (16:30 Senja)</button>
+        <div class="title-subrow">
+          <button id="btn-open-load-title" class="btn-secondary">📂 Muat / Impor Save</button>
+          <button id="btn-open-flowchart-title" class="btn-secondary">🌳 Bagan Alur Cerita</button>
+        </div>
+      </div>
+
+      <div class="title-controls-hint">
+        <span>💻 <strong>PC:</strong> WASD / Panah • <b>F</b> Naik/Parkir Kendaraan • <b>E</b> Aksi • <b>L</b> Lampu/Senter • <b>Tab</b> Buka Smartphone</span>
+        <span>📱 <strong>HP:</strong> Kontrol Layar Sentuh Otomatis + Geser Layar untuk Melihat Sekitar</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HUD PERMAINAN UTAMA (PC & HP) ================= -->
+  <div id="game-hud" class="hidden">
+    <!-- Kiri Atas: Minimap OpenStreetMap & Status Kendaraan -->
+    <div class="hud-top-left">
+      <div class="minimap-card">
+        <canvas id="minimap-canvas" width="146" height="116"></canvas>
+      </div>
+      <div class="status-badge-row">
+        <div id="hud-mode-badge" class="dark-pill">🚶 Jalan Kaki</div>
+        <button id="btn-quick-save" class="quick-save-pill" title="Simpan Cepat (F5)">💾 Save</button>
+      </div>
+    </div>
+
+    <!-- Tengah Atas: Panah Jarak & Nama Jalan OpenStreetMap -->
+    <div class="hud-top-center">
+      <div class="nav-arrow-circle" id="nav-arrow-icon">↑</div>
+      <div class="nav-text-col">
+        <div id="hud-distance" class="nav-distance">12 m</div>
+        <div id="hud-street-name" class="nav-street">Jl. Yudistira</div>
+      </div>
+    </div>
+
+    <!-- Kanan Atas: Jam Waktu Senja/Malam, Pause, dan Tombol Aksi Bulat -->
+    <div class="hud-top-right">
+      <div class="clock-row">
+        <div id="hud-clock-pill" class="cream-pill">🌇 16:30 • Senja</div>
+        <button id="btn-pause-menu" class="circle-btn cream-btn" aria-label="Buka Smartphone & Save">❚❚</button>
+      </div>
+      <div class="utility-grid">
+        <button id="btn-toggle-camera" class="circle-btn cream-btn" title="Ganti Sudut Kamera (C)">👁️</button>
+        <button id="btn-open-phone" class="circle-btn dark-green-btn" title="Buka Smartphone Raka (Tab)">
+          📱
+          <span id="phone-unread-dot" class="unread-dot hidden">!</span>
+        </button>
+        <button id="btn-toggle-light" class="circle-btn cream-btn" title="Lampu / Senter (L)">🔦</button>
+        <button id="btn-horn" class="circle-btn amber-btn" title="Klakson (H)">📢</button>
+      </div>
+    </div>
+
+    <!-- Notifikasi Toast Tengah -->
+    <div id="hud-toast" class="hud-toast hidden"></div>
+
+    <!-- Kiri Bawah: Kartu Nota Misi + Tombol Kemudi HP -->
+    <div class="hud-bottom-left">
+      <button id="btn-open-clues-quick" class="open-note-tag">Buka HP &amp; catatan ↗</button>
+      <div class="mission-receipt-card">
+        <div id="hud-act-tag" class="receipt-act">BABAK 1 • SENJA DI YUDISTIRA</div>
+        <div id="hud-mission-title" class="receipt-title">Cek Catatan di Meja Garasi</div>
+        <div id="hud-mission-desc" class="receipt-desc">Baca surat yang ditinggalkan Paman Hendra di meja Garasi No. 17.</div>
+      </div>
+
+      <div id="touch-left-driving" class="touch-steer-row touch-only hidden">
+        <button id="touch-steer-left" class="steer-circle-btn">‹</button>
+        <button id="touch-steer-right" class="steer-circle-btn">›</button>
+      </div>
+
+      <div id="touch-left-walking" class="touch-dpad touch-only hidden">
+        <button id="touch-walk-up" class="dpad-btn dpad-up">▲</button>
+        <div class="dpad-mid-row">
+          <button id="touch-walk-left" class="dpad-btn">◀</button>
+          <button id="touch-walk-down" class="dpad-btn">▼</button>
+          <button id="touch-walk-right" class="dpad-btn">▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tengah Bawah: Tombol Kontekstual + Atribusi OSM -->
+    <div class="hud-bottom-center">
+      <div class="context-buttons-row">
+        <button id="btn-context-interact" class="action-pill-btn interact-pill hidden">🔍 Periksa [E]</button>
+        <button id="btn-context-vehicle" class="action-pill-btn park-pill hidden">🅿️ Parkir [F]</button>
+      </div>
+      <div class="osm-attribution">© OpenStreetMap contributors • Distrik Yudistira</div>
+    </div>
+
+    <!-- Kanan Bawah: Speedometer + Indikator Bensin + Pedal Gas/Rem HP -->
+    <div class="hud-bottom-right">
+      <div id="speedometer-widget" class="speedo-card hidden">
+        <div class="speedo-value"><span id="hud-speed">0</span> <small>km/jam</small></div>
+        <div class="speedo-subrow">
+          <span id="hud-speed-limit">▼ Aman ≤ 40</span>
+          <span id="hud-fuel">⛽ 92%</span>
+        </div>
+      </div>
+
+      <div id="touch-right-driving" class="touch-pedals-row touch-only hidden">
+        <button id="touch-ebrake" class="pedal-btn pedal-danger">!<span>Mendadak</span></button>
+        <button id="touch-brake" class="pedal-btn pedal-brake">(O)<span>Rem</span></button>
+        <button id="touch-gas" class="pedal-btn pedal-gas">⌃<span>Gas</span></button>
+      </div>
+
+      <div id="touch-right-walking" class="touch-pedals-row touch-only hidden">
+        <button id="touch-sprint" class="pedal-btn pedal-brake">🏃<span>Lari</span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= KOTAK DIALOG DENGAN VOICE BAHASA INDONESIA ================= -->
+  <div id="dialogue-overlay" class="dialogue-overlay hidden">
+    <div class="dialogue-box">
+      <div class="dialogue-top-bar">
+        <div id="dialogue-speaker" class="dialogue-speaker">Raka</div>
+        <button id="btn-replay-voice" class="voice-pill-btn" title="Putar Ulang Suara Dialog">🔊 Ulangi Suara</button>
+      </div>
+      <p id="dialogue-text" class="dialogue-text"></p>
+      <div class="dialogue-footer">
+        <span id="dialogue-step-counter" class="dialogue-counter">1 / 3</span>
+        <button id="btn-dialogue-next" class="btn-primary btn-small">Lanjut ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MODAL PILIHAN BERCABANG (3 LAPIS PILIHAN) ================= -->
+  <div id="choice-overlay" class="modal-backdrop hidden">
+    <div class="choice-modal">
+      <div id="choice-layer-badge" class="choice-badge">PILIHAN CERITA 1 DARI 3</div>
+      <h3 id="choice-question" class="choice-question">Ke mana Raka harus pergi?</h3>
+      <p class="choice-autosave-note">⚡ Auto-Save telah disimpan tepat sebelum pilihan ini (bisa dimuat kapan saja).</p>
+      <div id="choice-options-list" class="choice-options-list"></div>
+    </div>
+  </div>
+
+  <!-- ================= SMARTPHONE REALISTIS IN-GAME (HP RAKA / PAMAN) ================= -->
+  <div id="phone-modal" class="modal-backdrop hidden">
+    <div class="realistic-phone-bezel">
+      <!-- Tombol Fisik Samping Bezel Smartphone -->
+      <div class="hw-btn-vol-up"></div>
+      <div class="hw-btn-vol-down"></div>
+      <div class="hw-btn-power"></div>
+
+      <div class="realistic-phone-screen">
+        <!-- Status Bar & Dynamic Island Kamera Depan Realistis -->
+        <div class="smartphone-statusbar">
+          <span id="phone-header-clock" class="sb-time">16:30</span>
+          <div class="dynamic-island">
+            <span class="island-speaker"></span>
+            <span class="island-camera"></span>
+          </div>
+          <div class="sb-icons">
+            <span>4G</span>
+            <span>▂▄▆█</span>
+            <span class="sb-battery">86%</span>
+          </div>
+        </div>
+
+        <!-- App Top Bar -->
+        <div class="smartphone-appbar">
+          <div class="appbar-title-group">
+            <span id="phone-app-icon" class="appbar-badge">💾</span>
+            <div>
+              <strong id="phone-header-title">Cloud Save &amp; Memori</strong>
+              <small id="phone-app-subtitle"> Tersambung • Garasi 17 OS</small>
+            </div>
+          </div>
+          <button id="btn-close-phone" class="phone-close-pill" title="Simpan HP ke Saku">Tutup ✕</button>
+        </div>
+
+        <!-- Isi Layar Aplikasi Smartphone -->
+        <div class="phone-body">
+          <!-- APP 1: SAVE & LOAD -->
+          <div id="tab-save" class="tab-pane active">
+            <p class="pane-intro">
+              Simpan progres di tengah perjalanan kapan pun dan lanjutkan di PC maupun HP.
+            </p>
+            <div id="save-slots-container" class="save-slots-list"></div>
+
+            <div class="export-import-box">
+              <h4>⇄ Transfer Save (PC ↔ HP) &amp; Versi 2</h4>
+              <div class="export-btn-row">
+                <button id="btn-export-code" class="btn-secondary btn-small">📋 Salin Kode</button>
+                <button id="btn-import-code" class="btn-secondary btn-small">📥 Impor Kode</button>
+              </div>
+              <textarea id="save-code-textarea" rows="2" placeholder="Kode Save muncul di sini atau tempel kode lalu klik Impor..."></textarea>
+            </div>
+          </div>
+
+          <!-- APP 2: OTEWECHAT (GAYA WHATSAPP REALISTIS) -->
+          <div id="tab-chat" class="tab-pane hidden">
+            <div id="chat-messages-list" class="wa-chat-wallpaper"></div>
+          </div>
+
+          <!-- APP 3: GALERI BUKTI & BERITAKOTA -->
+          <div id="tab-clues" class="tab-pane hidden">
+            <h4 class="phone-sec-heading">🗂️ Bukti Investigasi Raka</h4>
+            <div id="clues-list" class="cards-stack"></div>
+            <h4 class="phone-sec-heading" style="margin-top:14px;">📰 Portal BeritaKota</h4>
+            <div id="news-list" class="cards-stack"></div>
+          </div>
+
+          <!-- APP 4: BAGAN ALUR CERITA -->
+          <div id="tab-flowchart" class="tab-pane hidden">
+            <div id="flowchart-progress-summary" class="pane-intro"></div>
+            <div id="flowchart-tree-container" class="flowchart-stack"></div>
+          </div>
+
+          <!-- APP 5: SETELAN HP -->
+          <div id="tab-settings" class="tab-pane hidden">
+            <div class="settings-list">
+              <div class="setting-row">
+                <span>🗣️ Voice Dialog (ID)</span>
+                <button id="btn-toggle-voice" class="btn-secondary btn-small">Aktif</button>
+              </div>
+              <div class="setting-col-box">
+                <span>🎙️ Gemini TTS Style Instruction (Opsional - Suara Seperti Aktor Asli)</span>
+                <small>Tempel Gemini API Key (dari Google AI Studio) agar Style Instruction (peran, tempo cepat, emosi per kalimat) disuarakan oleh Gemini 2.5 Flash TTS!</small>
+                <div class="export-btn-row" style="margin-top:6px;margin-bottom:0;">
+                  <input id="input-gemini-tts-key" type="password" placeholder="AIzaSy... (opsional)" style="flex:1;padding:6px 8px;border:1.5px solid #17392e;border-radius:8px;font-size:11.5px;" />
+                  <button id="btn-save-gemini-key" class="btn-primary btn-small">Simpan</button>
+                </div>
+              </div>
+              <div class="setting-row">
+                <span>📱 Kontrol Sentuh</span>
+                <select id="select-touch-mode">
+                  <option value="auto">Otomatis</option>
+                  <option value="on">Tampilkan</option>
+                  <option value="off">Sembunyikan</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <span>✨ Kualitas Visual</span>
+                <select id="select-quality-mode">
+                  <option value="high">Sinematik (PBR)</option>
+                  <option value="low">Ringan (60 FPS HP)</option>
+                </select>
+              </div>
+              <div class="setting-row">
+                <span>🎞️ Film Grain</span>
+                <button id="btn-toggle-grain" class="btn-secondary btn-small">Aktif</button>
+              </div>
+              <div class="setting-row">
+                <span>🔊 Audio Utama</span>
+                <button id="btn-toggle-mute" class="btn-secondary btn-small">Aktif</button>
+              </div>
+              <div class="setting-row">
+                <span>🚗 Reset Kendaraan</span>
+                <button id="btn-rescue-vehicles" class="btn-secondary btn-small">Ke Garasi 17</button>
+              </div>
+              <div class="setting-row">
+                <span>🏠 Layar Judul</span>
+                <button id="btn-back-to-title" class="btn-secondary btn-small">Keluar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dock Ikon Aplikasi Bawah Smartphone Realistis -->
+        <nav class="smartphone-dock">
+          <button class="phone-tab active" data-tab="save">
+            <span class="dock-icon dock-save">💾</span>
+            <span class="dock-label">Save</span>
+          </button>
+          <button class="phone-tab" data-tab="chat">
+            <span class="dock-icon dock-chat">💬</span>
+            <span class="dock-label">Chat</span>
+          </button>
+          <button class="phone-tab" data-tab="clues">
+            <span class="dock-icon dock-clues">🔍</span>
+            <span class="dock-label">Bukti</span>
+          </button>
+          <button class="phone-tab" data-tab="flowchart">
+            <span class="dock-icon dock-flow">🌳</span>
+            <span class="dock-label">Alur</span>
+          </button>
+          <button class="phone-tab" data-tab="settings">
+            <span class="dock-icon dock-set">⚙️</span>
+            <span class="dock-label">Setelan</span>
+          </button>
+        </nav>
+
+        <!-- Garis Gesture Home Indicator Bar -->
+        <div class="smartphone-homebar-wrap" id="btn-homebar-close" title="Tutup HP">
+          <div class="smartphone-homebar"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= LAYAR ENDING & TEASER VERSI 2 ================= -->
+  <section id="ending-screen" class="overlay-screen hidden">
+    <div class="ending-card">
+      <div id="ending-badge" class="ending-badge">TRUE GOOD ENDING</div>
+      <h2 id="ending-title" class="ending-title">FAJAR DI PERBATASAN</h2>
+      <p id="ending-summary" class="ending-summary"></p>
+
+      <div class="cliffhanger-box">
+        <h3 id="ending-cliffhanger-title">EPILOG &amp; TEASER VERSI 2</h3>
+        <p id="ending-cliffhanger-text"></p>
+      </div>
+
+      <div id="ending-stats-bar" class="ending-stats-bar"></div>
+
+      <div class="ending-actions">
+        <button id="btn-ending-reload-choice" class="btn-primary btn-gold">⏪ Muat Auto-Save (Coba Pilihan / Ending Lain)</button>
+        <button id="btn-ending-view-flowchart" class="btn-secondary">🌳 Lihat Bagan Alur Cerita</button>
+        <button id="btn-ending-export-v2" class="btn-secondary">📋 Salin Kode Save untuk Versi 2</button>
+        <button id="btn-ending-main-menu" class="btn-secondary">🏠 Menu Utama</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
