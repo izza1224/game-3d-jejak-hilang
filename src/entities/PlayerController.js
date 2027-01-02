@@ -97,7 +97,7 @@ export class PlayerController {
 
   lookDelta(dYaw, dPitch) {
     this.yaw -= dYaw;
-    this.pitch = THREE.MathUtils.clamp(this.pitch - dPitch, -0.75, 0.72);
+    this.pitch = THREE.MathUtils.clamp(this.pitch - dPitch, -1.12, 0.85);
   }
 
   _shortestAngleDiff(from, to) {

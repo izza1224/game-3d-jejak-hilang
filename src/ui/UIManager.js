@@ -98,6 +98,8 @@ export class UIManager {
       btnRecapContinue: document.getElementById('btn-recap-continue'),
 
       hud: document.getElementById('game-hud'),
+      fppCrosshair: document.getElementById('fpp-crosshair'),
+      fppAimLabel: document.getElementById('fpp-aim-label'),
       vignette: document.getElementById('horror-vignette'),
       rearviewMirror: document.getElementById('car-rearview-mirror'),
       mirrorStalkerLights: document.getElementById('mirror-stalker-lights'),
@@ -511,7 +513,7 @@ export class UIManager {
 
     // Throttle DOM rebuild agar 60 FPS tetap sangat ringan di PC maupun HP
     const sig = `${shop.totalMoney}|${shop.completedCount}/${shop.totalCustomersForNight}|${
-      shop.carriedDish ? JSON.stringify(shop.carriedDish) : 'none'
+      shop.heldBowl ? JSON.stringify(shop.heldBowl) : 'none'
     }|${shop.activeOrders.map((o) => `${o.id}:${o.state}:${Math.round(o.patience)}`).join(',')}`;
     if (sig === this._lastWarungSig) return;
     this._lastWarungSig = sig;
@@ -520,14 +522,24 @@ export class UIManager {
     this.el.hudMoneyBadge.textContent = `💰 ${formatRupiah(shop.totalMoney)}`;
     this.el.hudShiftProgress.textContent = `🍜 ${shop.completedCount}/${shop.totalCustomersForNight}`;
 
+    const hb = shop.heldBowl;
     if (shop.carriedDish) {
       const m = BAKSO_MENUS[shop.carriedDish.menuId] || BAKSO_MENUS.bakso_biasa;
-      const pack = shop.carriedDish.isTakeaway ? '🛍️ Bungkus' : '🥣 Mangkok';
+      const pack = shop.carriedDish.isTakeaway ? '🛍️ Bungkus' : '🥣 Siap Antar';
       const tags = [];
       tags.push(shop.carriedDish.pedas ? 'Pedas' : 'Tdk pedas');
-      if (!shop.carriedDish.kecap) tags.push('Tnp kecap');
-      if (shop.carriedDish.kuahBanyak) tags.push('Kuah byk');
+      if (shop.carriedDish.kecap) tags.push('Kecap');
+      else tags.push('Tnp kecap');
+      tags.push(shop.carriedDish.kuahBanyak ? 'Kuah byk' : 'Kuah nrml');
       this.el.hudCarriedLabel.textContent = `${pack}: ${m.name} (${tags.join(', ')})`;
+      this.el.hudCarriedDish.classList.remove('hidden');
+    } else if (hb && hb.hasBowl) {
+      if (!hb.menuId) {
+        this.el.hudCarriedLabel.textContent = '🥣 Mangkok Kosong → Ambil bakso/mie di etalase';
+      } else {
+        const m = BAKSO_MENUS[hb.menuId] || BAKSO_MENUS.bakso_biasa;
+        this.el.hudCarriedLabel.textContent = `🍡 ${m.name} (belum kuah) → Tuang Kuah di Dandang`;
+      }
       this.el.hudCarriedDish.classList.remove('hidden');
     } else {
       this.el.hudCarriedDish.classList.add('hidden');
@@ -795,6 +807,19 @@ export class UIManager {
     this.el.recapTotalMoney.textContent = formatRupiah(totalMoney);
     this.el.btnRecapContinue.textContent = buttonLabel || '🌅 Lanjut';
     this.el.nightRecapOverlay.classList.remove('hidden');
+  }
+
+  setCrosshairTarget(label, showCrosshair = true) {
+    if (!this.el.fppCrosshair || !this.el.fppAimLabel) return;
+    this.el.fppCrosshair.classList.toggle('hidden', !showCrosshair);
+    if (label) {
+      this.el.fppCrosshair.classList.add('targeting');
+      this.el.fppAimLabel.textContent = label;
+      this.el.fppAimLabel.classList.remove('hidden');
+    } else {
+      this.el.fppCrosshair.classList.remove('targeting');
+      this.el.fppAimLabel.classList.add('hidden');
+    }
   }
 
   updateHUD({

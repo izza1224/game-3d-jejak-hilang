@@ -56,8 +56,8 @@
       </div>
 
       <div class="title-controls-hint">
-        <span>💻 <strong>PC:</strong> WASD / Panah • <b>F</b> Naik/Parkir Kendaraan • <b>E</b> Aksi • <b>L</b> Lampu/Senter • <b>Tab</b> Buka Smartphone</span>
-        <span>📱 <strong>HP:</strong> Kontrol Layar Sentuh Otomatis + Geser Layar untuk Melihat Sekitar</span>
+        <span>💻 <strong>PC (FPP):</strong> WASD Jalan • Geser Mouse Lihat • <b>Klik / E</b> Ambil Bahan &amp; Aksi • <b>R</b> Buang Mangkok • <b>F</b> Motor/Mobil • <b>Tab</b> HP</span>
+        <span>📱 <strong>HP (FPP):</strong> Kontrol Sentuh Otomatis • Geser Layar untuk Membidik Gerobak &amp; Tap Tombol Aksi</span>
       </div>
     </div>
   </section>
@@ -103,7 +103,7 @@
         <button id="btn-pause-menu" class="circle-btn cream-btn" aria-label="Buka Smartphone & Save">❚❚</button>
       </div>
       <div class="utility-grid">
-        <button id="btn-toggle-camera" class="circle-btn cream-btn" title="Ganti Sudut Kamera (C)">👁️</button>
+        <button id="btn-toggle-camera" class="circle-btn cream-btn hidden" title="Mode Kamera FPP">👁️</button>
         <button id="btn-open-phone" class="circle-btn dark-green-btn" title="Buka Smartphone Raka (Tab)">
           📱
           <span id="phone-unread-dot" class="unread-dot hidden">!</span>
@@ -111,6 +111,12 @@
         <button id="btn-toggle-light" class="circle-btn cream-btn" title="Lampu / Senter (L)">🔦</button>
         <button id="btn-horn" class="circle-btn amber-btn" title="Klakson (H)">📢</button>
       </div>
+    </div>
+
+    <!-- Titik Bidik First-Person (FPP Crosshair) untuk mengambil bahan langsung di Gerobak Bakso -->
+    <div id="fpp-crosshair" class="fpp-crosshair" aria-hidden="true">
+      <div class="fpp-dot"></div>
+      <div id="fpp-aim-label" class="fpp-aim-label hidden"></div>
     </div>
 
     <!-- Notifikasi Toast Tengah -->

@@ -16,6 +16,7 @@ import { AudioEngine } from './systems/AudioEngine.js';
 import { SaveManager } from './systems/SaveManager.js';
 import { MinimapRenderer } from './systems/MinimapRenderer.js';
 import { BaksoShopSystem } from './systems/BaksoShopSystem.js';
+import { HeldBowlView } from './entities/HeldBowlView.js';
 import { UIManager } from './ui/UIManager.js';
 
 class Garasi17Game {
@@ -32,7 +33,18 @@ class Garasi17Game {
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.15, 320);
+    this.camera = new THREE.PerspectiveCamera(66, window.innerWidth / window.innerHeight, 0.08, 320);
+    this.scene.add(this.camera);
+    this.heldBowlView = new HeldBowlView(this.camera);
+    this._raycaster = new THREE.Raycaster();
+    this._rayCenter = new THREE.Vector2(0, 0);
+    this.aimedGerobakStation = null;
+    this._aimHighlightBox = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)),
+      new THREE.LineBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.95 })
+    );
+    this._aimHighlightBox.visible = false;
+    this.scene.add(this._aimHighlightBox);
 
     // Dunia 3D PBR, Refleksi Lingkungan PMREM, Cahaya Volumetrik, Kendaraan High-Poly, Warga, & Voice ID
     this.atmosphere = new Atmosphere(this.scene, this.renderer);
@@ -86,8 +98,8 @@ class Garasi17Game {
 
     this.inTitlePreview = true;
     this.mode = 'foot';
-    this.cameraSubMode = 'third';
-    this.footFirstPerson = false;
+    this.cameraSubMode = 'first';
+    this.footFirstPerson = true;
 
     this.currentStageId = 'm1_open_warung';
     this.flags = {};
@@ -234,6 +246,11 @@ class Garasi17Game {
 
       if (e.code === 'KeyF') this.tryToggleVehicle();
       else if (e.code === 'KeyE') this.tryContextInteract();
+      else if (e.code === 'KeyR') {
+        if (this.mode === 'foot' && this.shop.heldBowl?.hasBowl) {
+          this._handleGerobakStation({ actionId: 'buang_racikan' });
+        }
+      }
       else if (e.code === 'KeyG') this.tryToggleWarungDoor();
       else if (e.code === 'KeyC') this.toggleCameraView();
       else if (e.code === 'KeyL') this.toggleActiveLight();
@@ -251,8 +268,11 @@ class Garasi17Game {
     const dom = this.renderer.domElement;
     dom.addEventListener('pointerdown', (e) => {
       this.audio.init();
-      if (this.ui.isBlockingOverlayOpen()) return;
+      if (this.ui.isBlockingOverlayOpen() || this.inTitlePreview) return;
       this.pointerLookActive = true;
+      this.pointerDownX = e.clientX;
+      this.pointerDownY = e.clientY;
+      this.pointerDraggedDist = 0;
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
     });
@@ -261,6 +281,7 @@ class Garasi17Game {
       if (!this.pointerLookActive || this.ui.isBlockingOverlayOpen()) return;
       const dx = e.clientX - this.lastPointerX;
       const dy = e.clientY - this.lastPointerY;
+      this.pointerDraggedDist += Math.hypot(dx, dy);
       this.lastPointerX = e.clientX;
       this.lastPointerY = e.clientY;
 
@@ -269,8 +290,14 @@ class Garasi17Game {
       }
     });
 
-    window.addEventListener('pointerup', () => {
+    window.addEventListener('pointerup', (e) => {
+      const wasShortClick = this.pointerLookActive && this.pointerDraggedDist < 8 && e.button === 0;
       this.pointerLookActive = false;
+      if (wasShortClick && !this.inTitlePreview && !this.ui.isBlockingOverlayOpen() && this.mode === 'foot') {
+        if (this.aimedGerobakStation && this.shop.isOpen) {
+          this._handleGerobakStation(this.aimedGerobakStation);
+        }
+      }
     });
   }
 
@@ -280,8 +307,8 @@ class Garasi17Game {
 
     this.inTitlePreview = false;
     this.mode = 'foot';
-    this.cameraSubMode = 'third';
-    this.footFirstPerson = false;
+    this.cameraSubMode = 'first';
+    this.footFirstPerson = true;
 
     this.vehicles.resetVehiclesToGarage();
     this.vehicles.setOccupied('motor', false);
@@ -322,8 +349,8 @@ class Garasi17Game {
 
     this.inTitlePreview = false;
     this.mode = 'foot';
-    this.cameraSubMode = 'third';
-    this.footFirstPerson = false;
+    this.cameraSubMode = 'first';
+    this.footFirstPerson = true;
 
     this.vehicles.resetVehiclesToGarage();
     this.vehicles.setOccupied('motor', false);
@@ -402,8 +429,8 @@ class Garasi17Game {
     const validStage = snap.currentStageId && STORY_STAGES[snap.currentStageId];
     this.currentStageId = validStage ? snap.currentStageId : 'm1_open_warung';
     this.mode = snap.mode || 'foot';
-    this.cameraSubMode = snap.cameraSubMode || 'third';
-    this.footFirstPerson = snap.footFirstPerson ?? false;
+    this.cameraSubMode = 'first';
+    this.footFirstPerson = true;
 
     if (!snap.mapVersion || !validStage) {
       this.vehicles.resetVehiclesToGarage();
@@ -422,7 +449,10 @@ class Garasi17Game {
 
     this.vehicles.setOccupied('motor', this.mode === 'motor');
     this.vehicles.setOccupied('car', this.mode === 'car');
-    this.player.setVisible(this.mode === 'foot', this.footFirstPerson);
+    if (this.mode === 'motor') {
+      this.vehicles.motor.riderRig.root.visible = false;
+    }
+    this.player.setVisible(this.mode === 'foot', true);
 
     this.flags = { ...(snap.flags || {}) };
     this.clues = [...(snap.clues || [])];
@@ -545,22 +575,13 @@ class Garasi17Game {
 
   toggleCameraView() {
     this.audio.playUiClick();
+    // Mode kamera dikunci di First-Person (FPP) penuh agar imersif!
+    this.footFirstPerson = true;
+    this.cameraSubMode = 'first';
     if (this.mode === 'foot') {
-      this.footFirstPerson = !this.footFirstPerson;
-      this.player.setVisible(true, this.footFirstPerson);
-      this.ui.showToast(
-        this.footFirstPerson ? '👁️ Kamera Jalan Kaki: First-Person' : '👁️ Kamera Jalan Kaki: Third-Person'
-      );
-    } else {
-      this.cameraSubMode = this.cameraSubMode === 'third' ? 'first' : 'third';
-      const label =
-        this.mode === 'car' && this.cameraSubMode === 'first'
-          ? '👁️ Kamera Kabin Mobil & Spion Tengah'
-          : this.cameraSubMode === 'first'
-            ? '👁️ Kamera Setang Motor (First-Person)'
-            : '👁️ Kamera Belakang Kendaraan (Third-Person)';
-      this.ui.showToast(label);
+      this.player.setVisible(true, true);
     }
+    this.ui.showToast('👁️ Mode Kamera aktif: First-Person (FPP)');
   }
 
   toggleActiveLight() {
@@ -651,10 +672,14 @@ class Garasi17Game {
     const near = this.getNearestEnterableVehicle();
     if (!near) return;
 
-    this.player.setVisible(false, this.footFirstPerson);
+    this.player.setVisible(false, true);
     this.mode = near.type;
-    this.cameraSubMode = 'third';
+    this.cameraSubMode = 'first';
     this.vehicles.setOccupied(near.type, true);
+    if (near.type === 'motor') {
+      // Sembunyikan tubuh pengendara di mode FPP motor agar pandangan setang & jalan bersih!
+      this.vehicles.motor.riderRig.root.visible = false;
+    }
 
     if (near.type === 'motor') {
       this.ui.showToast('🛵 Mengendarai Motor Raka (H 17 RK — bisa lewat Portal Gang Sempit!)');
@@ -756,17 +781,26 @@ class Garasi17Game {
     const stage = STORY_STAGES[this.currentStageId];
     if (!stage) return { canInteract: false, prompt: null };
 
-    // Saat jam buka Warung Bakso, interaksi diarahkan ke meja pelanggan, gerobak racik, alamat antar, & pintu koridor kios!
+    // Saat jam buka Warung Bakso, prioritaskan bidikan langsung Crosshair FPP ke bahan di Gerobak!
     if (stage.isWarungShift && this.shop.isOpen) {
+      if (this.mode === 'foot' && this.aimedGerobakStation) {
+        return {
+          canInteract: true,
+          autoTrigger: false,
+          gerobakStation: this.aimedGerobakStation,
+          prompt: `${this.aimedGerobakStation.title} [E / Klik]`
+        };
+      }
       const pos = this.getActiveWorldPos();
       const shopInt = this.shop.getNearestShopInteraction(pos.x, pos.z, this.mode);
       if (shopInt) {
+        const isHintOnly = shopInt.type === 'need_cook_first' || shopInt.type === 'gerobak_aim_hint';
         return {
-          canInteract: shopInt.type !== 'need_cook_first',
+          canInteract: !isHintOnly,
           autoTrigger: false,
           shopInteraction: shopInt,
           prompt: shopInt.prompt,
-          hint: shopInt.type === 'need_cook_first' ? shopInt.prompt : null
+          hint: isHintOnly ? shopInt.prompt : null
         };
       }
       // Di koridor pintu kios: pemain PC maupun HP bisa buka/tutup Rolling Door langsung dengan [E] atau [G]!
@@ -822,12 +856,73 @@ class Garasi17Game {
       return;
     }
 
+    if (check.gerobakStation) {
+      this._handleGerobakStation(check.gerobakStation);
+      return;
+    }
+
     if (check.shopInteraction) {
       this._handleShopInteraction(check.shopInteraction);
       return;
     }
 
     this.completeCurrentStageInteraction();
+  }
+
+  _handleGerobakStation(station) {
+    if (!station) return;
+    const res = this.shop.applyGerobakAction(station.actionId);
+    if (res.sound === 'bowl') this.audio.playBowlClink();
+    else if (res.sound === 'pour') this.audio.playBrothPour();
+    else this.audio.playUiClick();
+
+    if (res.msg) {
+      this.ui.showToast(res.msg, res.ok ? 2800 : 3200);
+    }
+  }
+
+  _updateGerobakAim(paused) {
+    this.aimedGerobakStation = null;
+    this._aimHighlightBox.visible = false;
+
+    const showCrosshair = !this.inTitlePreview && !paused && this.mode === 'foot';
+    if (!showCrosshair || !this.shop.isOpen) {
+      this.ui.setCrosshairTarget(null, showCrosshair);
+      return;
+    }
+
+    const targets = this.world.getGerobakInteractables();
+    if (!targets || targets.length === 0) {
+      this.ui.setCrosshairTarget(null, showCrosshair);
+      return;
+    }
+
+    this._raycaster.setFromCamera(this._rayCenter, this.camera);
+    this._raycaster.far = 3.2;
+    const hits = this._raycaster.intersectObjects(targets, false);
+    if (hits.length > 0) {
+      const hitObj = hits[0].object;
+      const { gerobakAction, gerobakTitle, visualGroup } = hitObj.userData || {};
+      if (gerobakAction) {
+        this.aimedGerobakStation = {
+          actionId: gerobakAction,
+          title: gerobakTitle,
+          visualGroup
+        };
+        const box = new THREE.Box3().setFromObject(hitObj);
+        const center = new THREE.Vector3();
+        const size = new THREE.Vector3();
+        box.getCenter(center);
+        box.getSize(size);
+        this._aimHighlightBox.position.copy(center);
+        this._aimHighlightBox.scale.set(size.x + 0.02, size.y + 0.02, size.z + 0.02);
+        this._aimHighlightBox.visible = true;
+        this.ui.setCrosshairTarget(`${gerobakTitle} [E / Klik]`, true);
+        return;
+      }
+    }
+
+    this.ui.setCrosshairTarget(null, showCrosshair);
   }
 
   _handleShopInteraction(shopInt) {
@@ -1096,32 +1191,14 @@ class Garasi17Game {
     }
 
     if (this.mode === 'foot') {
-      if (this.footFirstPerson && footCamInfo) {
+      // Mode Kamera First-Person (FPP) penuh setinggi mata Raka
+      if (footCamInfo) {
         this.camera.position.set(this.player.x, footCamInfo.eyeY, this.player.z);
         this.camera.lookAt(
           this.player.x + footCamInfo.lookDirX * 10,
           footCamInfo.eyeY + footCamInfo.lookDirY * 10,
           this.player.z + footCamInfo.lookDirZ * 10
         );
-      } else {
-        // Kamera Third-Person orbit halus ala GTA V (bebas putar 360° & nyaman di dalam/luar Kios!)
-        const camDist = 3.1;
-        const pitchElev = THREE.MathUtils.clamp(this.player.pitch, -0.45, 0.55);
-        const horizDist = camDist * Math.cos(pitchElev * 0.65);
-        const desiredY = (footCamInfo?.floorY || 0) + 2.08 - Math.sin(pitchElev) * 1.15;
-        const backX = this.player.x - Math.sin(this.player.yaw) * horizDist;
-        const backZ = this.player.z - Math.cos(this.player.yaw) * horizDist;
-        const safe = this.world.resolveCircleCollision(backX, backZ, 0.3, false);
-
-        this._camPosSmooth.lerp(new THREE.Vector3(safe.x, Math.max(0.85, desiredY), safe.z), Math.min(1, dt * 11));
-        const targetLook = new THREE.Vector3(
-          this.player.x + Math.sin(this.player.yaw) * 1.8,
-          (footCamInfo?.floorY || 0) + 1.48 + Math.sin(pitchElev) * 1.2,
-          this.player.z + Math.cos(this.player.yaw) * 1.8
-        );
-        this._camLookSmooth.lerp(targetLook, Math.min(1, dt * 14));
-        this.camera.position.copy(this._camPosSmooth);
-        this.camera.lookAt(this._camLookSmooth);
       }
       return;
     }
@@ -1130,28 +1207,18 @@ class Garasi17Game {
     const fx = Math.sin(v.heading);
     const fz = Math.cos(v.heading);
 
-    if (this.cameraSubMode === 'first') {
-      if (this.mode === 'motor') {
-        this.camera.position.set(v.x + fx * 0.15, 1.5, v.z + fz * 0.15);
-        this.camera.lookAt(v.x + fx * 16, 1.28, v.z + fz * 16);
-      } else {
-        this.camera.position.set(
-          v.x - Math.cos(v.heading) * 0.36 + fx * 0.12,
-          1.26,
-          v.z + Math.sin(v.heading) * 0.36 + fz * 0.12
-        );
-        this.camera.lookAt(v.x + fx * 20, 1.14, v.z + fz * 20);
-      }
+    // Mode Kamera FPP Berkendara (Setang Motor & Kabin Setir Kanan Mobil Innova!)
+    if (this.mode === 'motor') {
+      this.camera.position.set(v.x + fx * 0.22, 1.44, v.z + fz * 0.22);
+      this.camera.lookAt(v.x + fx * 18, 1.24, v.z + fz * 18);
     } else {
-      const distBack = this.mode === 'car' ? 6.8 : 4.8;
-      const height = this.mode === 'car' ? 2.95 : 2.3;
-      const desiredPos = new THREE.Vector3(v.x - fx * distBack, height, v.z - fz * distBack);
-      const desiredLook = new THREE.Vector3(v.x + fx * 6.0, 1.15, v.z + fz * 6.0);
-
-      this._camPosSmooth.lerp(desiredPos, Math.min(1, dt * 8.5));
-      this._camLookSmooth.lerp(desiredLook, Math.min(1, dt * 12));
-      this.camera.position.copy(this._camPosSmooth);
-      this.camera.lookAt(this._camLookSmooth);
+      // Posisi pengemudi setir kanan di depan kaca depan agar pandangan ke jalan & kap mesin Innova jernih tak terhalang kaca gelap
+      this.camera.position.set(
+        v.x - Math.cos(v.heading) * 0.36 + fx * 0.85,
+        1.38,
+        v.z + Math.sin(v.heading) * 0.36 + fz * 0.85
+      );
+      this.camera.lookAt(v.x + fx * 22, 1.2, v.z + fz * 22);
     }
   }
 
@@ -1165,6 +1232,8 @@ class Garasi17Game {
     if (this.inTitlePreview) {
       this.atmosphere.update(dt, 11, 48, this.elapsedSec, 0);
       this.npcs.update(dt, { x: 11, z: 48 }, 'foot', this.atmosphere.nightFactor, null, this.world.getTrafficIntersections());
+      this.heldBowlView.update(null, dt, this.elapsedSec, false, false);
+      this.ui.setCrosshairTarget(null, false);
       this._updateCamera(dt, null);
       this.renderer.render(this.scene, this.camera);
       return;
@@ -1228,6 +1297,16 @@ class Garasi17Game {
       this._handleCaughtByBegal();
       return;
     }
+
+    this._updateCamera(dt, footCamInfo);
+    this._updateGerobakAim(paused);
+    this.heldBowlView.update(
+      this.shop.heldBowl,
+      dt,
+      this.elapsedSec,
+      !paused && this.mode === 'foot' && this.player.isWalking,
+      !this.inTitlePreview && this.mode === 'foot'
+    );
 
     const stageCheck = this.canTriggerCurrentStage();
     if (!paused && stageCheck.canInteract && stageCheck.autoTrigger) {
@@ -1306,7 +1385,6 @@ class Garasi17Game {
       isNight: this.atmosphere.nightFactor > 0.45
     });
 
-    this._updateCamera(dt, footCamInfo);
     this.renderer.render(this.scene, this.camera);
   }
 }

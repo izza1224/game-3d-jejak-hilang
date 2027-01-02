@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { STORY_LANDMARKS } from '../data/osmMapData.js';
 import { createArticulatedHuman, animateArticulatedHuman } from '../entities/HumanoidBuilder.js';
-import { evaluateServedDish } from '../data/baksoMenuData.js';
+import { evaluateServedDish, BAKSO_MENUS } from '../data/baksoMenuData.js';
 
 // Mengelola Warung Bakso Raka:
 // - Pelanggan berjalan natural dari jalan (Jl. Yudistira) -> masuk Kios -> duduk di meja -> dilayani -> berdiri & jalan keluar!
@@ -117,7 +117,8 @@ export class BaksoShopSystem {
     this.maxConcurrentSeated = 1; // 1 per 1 tertib: tunggu selesai & berdiri keluar, lalu pelanggan berikutnya datang!
     this.nextTableCursor = 0;
 
-    // Mangkok / bungkusan yang sedang dibawa Raka
+    // Mangkok / bungkusan yang sedang diracik langsung & dibawa Raka di tangan (Mode FPP!)
+    this.heldBowl = this._createEmptyBowlState();
     this.carriedDish = null;
 
     // Statistik penghasilan malam ini & total
@@ -130,6 +131,146 @@ export class BaksoShopSystem {
     this.onCustomerArrived = null;
     this.onCustomerLeftAngry = null;
     this.onAllCustomersDone = null;
+  }
+
+  _createEmptyBowlState() {
+    return {
+      hasBowl: false,
+      menuId: null,
+      kuahLevel: 0, // 0 = belum kuah, 1 = kuah normal, 2 = kuah banyak
+      pedas: false,
+      kecap: false,
+      isTakeaway: false
+    };
+  }
+
+  _syncCarriedDishFromHeldBowl() {
+    const b = this.heldBowl;
+    if (b.hasBowl && b.menuId && b.kuahLevel >= 1) {
+      this.carriedDish = {
+        menuId: b.menuId,
+        kuahBanyak: b.kuahLevel >= 2,
+        pedas: Boolean(b.pedas),
+        kecap: Boolean(b.kecap),
+        isTakeaway: Boolean(b.isTakeaway)
+      };
+    } else {
+      this.carriedDish = null;
+    }
+  }
+
+  // Interaksi meracik langsung di Gerobak 3D (Ambil Mangkok -> Ambil Gelondong Bakso/Mie -> Tuang Kuah -> Sambal/Kecap -> Bungkus)
+  applyGerobakAction(actionId) {
+    const b = this.heldBowl;
+
+    if (actionId === 'buang_racikan') {
+      if (!b.hasBowl) {
+        return { ok: false, msg: '🗑️ Tanganmu sudah kosong, tidak ada mangkok yang perlu dibuang.' };
+      }
+      this.heldBowl = this._createEmptyBowlState();
+      this.carriedDish = null;
+      return { ok: true, sound: 'click', msg: '🗑️ Mangkok dikosongkan! Ambil mangkok baru di sisi kiri gerobak.' };
+    }
+
+    if (actionId === 'mangkok') {
+      if (b.hasBowl) {
+        return {
+          ok: false,
+          msg: b.menuId
+            ? '🥣 Kamu sudah pegang mangkok! Lanjut tuang kuah/bumbu atau tekan [R] untuk buang.'
+            : '🥣 Kamu sudah pegang mangkok kosong! Sekarang ambil gelondong bakso/mie di etalase.'
+        };
+      }
+      b.hasBowl = true;
+      this._syncCarriedDishFromHeldBowl();
+      return {
+        ok: true,
+        sound: 'bowl',
+        msg: '🥣 Mangkok Ayam Jago diambil! Sekarang ambil gelondong Bakso / Mie di etalase kaca.'
+      };
+    }
+
+    if (actionId === 'bakso_biasa' || actionId === 'bakso_besar' || actionId === 'bakso_daging' || actionId === 'mie_ayam_bakso') {
+      if (!b.hasBowl) {
+        return { ok: false, msg: '🥣 Ambil MANGKOK dulu di sisi kiri gerobak sebelum ambil bakso!' };
+      }
+      if (b.isTakeaway) {
+        return { ok: false, msg: '🛍️ Pesanan sudah dibungkus plastik! Antar naik Motor atau tekan [R] untuk ulang.' };
+      }
+      b.menuId = actionId;
+      this._syncCarriedDishFromHeldBowl();
+      const menuName = BAKSO_MENUS[actionId]?.name || actionId;
+      return {
+        ok: true,
+        sound: 'bowl',
+        msg: `🍡 ${menuName} masuk ke mangkok! Sekarang tuang Kuah Panas di Dandang sebelah kanan.`
+      };
+    }
+
+    if (actionId === 'dandang_kuah') {
+      if (!b.hasBowl) {
+        return { ok: false, msg: '🥣 Ambil MANGKOK dulu di sisi kiri gerobak!' };
+      }
+      if (!b.menuId) {
+        return { ok: false, msg: '🍡 Ambil gelondong Bakso / Mie di etalase dulu sebelum tuang kuah!' };
+      }
+      if (b.isTakeaway) {
+        return { ok: false, msg: '🛍️ Pesanan sudah dibungkus plastik!' };
+      }
+      if (b.kuahLevel === 0) {
+        b.kuahLevel = 1;
+        this._syncCarriedDishFromHeldBowl();
+        return {
+          ok: true,
+          sound: 'pour',
+          msg: '🍲 Kuah kaldu panas dituang (Normal)! Tambah Sambal/Kecap sesuai nota, klik lagi untuk Kuah Banyak, atau langsung antar ke meja!'
+        };
+      }
+      if (b.kuahLevel === 1) {
+        b.kuahLevel = 2;
+        this._syncCarriedDishFromHeldBowl();
+        return {
+          ok: true,
+          sound: 'pour',
+          msg: '🍲 Kuah ditambah jadi KUAH BANYAK! Tinggal bumbu sesuai nota atau langsung antar ke meja!'
+        };
+      }
+      return { ok: false, msg: '🍲 Mangkok sudah penuh (Kuah Banyak)! Langsung kasih bumbu atau antar ke meja.' };
+    }
+
+    if (actionId === 'sambal') {
+      if (!b.hasBowl) return { ok: false, msg: '🥣 Ambil MANGKOK dulu!' };
+      if (!b.menuId) return { ok: false, msg: '🍡 Ambil gelondong Bakso / Mie dulu sebelum kasih sambal!' };
+      if (b.isTakeaway) return { ok: false, msg: '🛍️ Pesanan sudah dibungkus plastik!' };
+      if (b.pedas) return { ok: false, msg: '🌶️ Sambal pedas sudah ada di mangkok! (Kalau salah, tekan [R] untuk ulang)' };
+      b.pedas = true;
+      this._syncCarriedDishFromHeldBowl();
+      return { ok: true, sound: 'pour', msg: '🌶️ Sambal merah ditambahkan (PEDAS)!' };
+    }
+
+    if (actionId === 'kecap') {
+      if (!b.hasBowl) return { ok: false, msg: '🥣 Ambil MANGKOK dulu!' };
+      if (!b.menuId) return { ok: false, msg: '🍡 Ambil gelondong Bakso / Mie dulu sebelum kasih kecap!' };
+      if (b.isTakeaway) return { ok: false, msg: '🛍️ Pesanan sudah dibungkus plastik!' };
+      if (b.kecap) return { ok: false, msg: '🧴 Kecap manis sudah ada di mangkok!' };
+      b.kecap = true;
+      this._syncCarriedDishFromHeldBowl();
+      return { ok: true, sound: 'pour', msg: '🧴 Kecap manis ditambahkan!' };
+    }
+
+    if (actionId === 'bungkus_antar') {
+      if (!b.hasBowl || !b.menuId || b.kuahLevel < 1) {
+        return { ok: false, msg: '🍜 Racik dulu (Mangkok → Gelondong Bakso → Kuah Panas) baru dibungkus plastik!' };
+      }
+      if (b.isTakeaway) {
+        return { ok: false, msg: '🛍️ Sudah dibungkus! Naik Motor [F] untuk antar ke alamat GPS.' };
+      }
+      b.isTakeaway = true;
+      this._syncCarriedDishFromHeldBowl();
+      return { ok: true, sound: 'bowl', msg: '🛍️ Pesanan dibungkus plastik! Naik Motor [F] & ikuti GPS untuk mengantar.' };
+    }
+
+    return { ok: false, msg: '' };
   }
 
   clearAllVisuals() {
@@ -148,6 +289,7 @@ export class BaksoShopSystem {
     this.activeOrders = [];
     this.leavingCustomers = [];
     this.queue = [];
+    this.heldBowl = this._createEmptyBowlState();
     this.carriedDish = null;
     this.isOpen = false;
   }
@@ -175,6 +317,7 @@ export class BaksoShopSystem {
 
   closeWarung() {
     this.isOpen = false;
+    this.heldBowl = this._createEmptyBowlState();
     this.carriedDish = null;
   }
 
@@ -184,9 +327,22 @@ export class BaksoShopSystem {
 
   setCarriedDish(dish) {
     this.carriedDish = dish;
+    if (dish) {
+      this.heldBowl = {
+        hasBowl: true,
+        menuId: dish.menuId,
+        kuahLevel: dish.kuahBanyak ? 2 : 1,
+        pedas: Boolean(dish.pedas),
+        kecap: Boolean(dish.kecap),
+        isTakeaway: Boolean(dish.isTakeaway)
+      };
+    } else {
+      this.heldBowl = this._createEmptyBowlState();
+    }
   }
 
   discardCarriedDish() {
+    this.heldBowl = this._createEmptyBowlState();
     this.carriedDish = null;
   }
 
@@ -320,6 +476,7 @@ export class BaksoShopSystem {
     const ratio = orderEntry.patience / orderEntry.maxPatience;
     const evalRes = evaluateServedDish(orderEntry, this.carriedDish, ratio);
 
+    this.heldBowl = this._createEmptyBowlState();
     this.carriedDish = null;
     this.nightEarnings += evalRes.paid;
     this.nightTips += evalRes.tip;
@@ -415,14 +572,20 @@ export class BaksoShopSystem {
       }
       if (bestTableInt) return bestTableInt;
 
-      // 3. Cek kedekatan dengan Gerobak Bakso untuk Meracik!
+      // 3. Cek kedekatan dengan Gerobak Bakso: di Mode FPP pemain langsung membidik Mangkok/Bakso/Kuah/Bumbu 3D!
       const dCart = Math.hypot(playerX - GEROBAK_POS.x, playerZ - GEROBAK_POS.z);
-      if (dCart <= 2.9) {
+      if (dCart <= 2.95) {
+        const b = this.heldBowl;
+        const hintPrompt = !b.hasBowl
+          ? '👀 Bidik Mangkok di kiri Gerobak lalu [E] / Klik'
+          : !b.menuId
+            ? '👀 Bidik Gelondong Bakso / Mie di etalase lalu [E] / Klik'
+            : b.kuahLevel < 1
+              ? '👀 Bidik Dandang Kuah Panas di kanan lalu [E] / Klik'
+              : '🍜 Siap antar ke meja! (Atau bidik Sambal / Kecap / Bungkus di Gerobak)';
         return {
-          type: 'open_cooking',
-          prompt: this.carriedDish
-            ? '🥣 Ganti / Racik Ulang di Gerobak Bakso [E]'
-            : '🥣 Racik Bakso di Gerobak [E]'
+          type: 'gerobak_aim_hint',
+          prompt: hintPrompt
         };
       }
     }

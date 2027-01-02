@@ -33,6 +33,7 @@ import {
   getSoftShadowMaterial,
   createVolumetricBeamMaterial
 } from './ProceduralTextures.js';
+import { getAyamJagoBowlTexture } from '../entities/HeldBowlView.js';
 
 function mulberry32(seed) {
   return function () {
@@ -134,6 +135,7 @@ export class WorldBuilder {
     this.warungDoorCollider = null;
     this.warungDoorSignMesh = null;
     this.steamPuffs = [];
+    this.gerobakInteractables = [];
 
     this.streetLamps = [];
     this.windowMaterials = [];
@@ -145,6 +147,10 @@ export class WorldBuilder {
 
   getTrafficIntersections() {
     return this.trafficIntersections;
+  }
+
+  getGerobakInteractables() {
+    return this.gerobakInteractables;
   }
 
   build() {
@@ -1047,170 +1053,486 @@ export class WorldBuilder {
       signStand.add(vFaceNorth);
       g.add(signStand);
 
-      // ==================== GEROBAK BAKSO RAKA MODIF HIGH-DETAIL (MEPET PINTU KORIDOR & JENDELA DEPAN!) ====================
+      // ==================== GEROBAK BAKSO RAKA ULTRA-HD INTERAKTIF (FPP COOKING STATION!) ====================
       // Posisi local (-4.85, 0.12, +0.92) -> World (10.15, 48.92): ujung depan (+1.40) tepat mepet bukaan pintu (+1.50)!
       const cart = new THREE.Group();
       cart.position.set(-4.85, 0.12, 0.92);
-      cart.add(createContactShadowMesh(2.55, 1.35, 0.52));
+      cart.add(createContactShadowMesh(2.65, 1.4, 0.54));
 
-      const darkWoodTrim = new THREE.MeshStandardMaterial({ color: '#451a03', roughness: 0.55 });
-      const stainlessMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.88, roughness: 0.18 });
-      const aluminumMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.78, roughness: 0.25 });
+      // Helper tekstur HD khusus Gerobak Bakso (label mini tajam, kuah kaldu berkilau, banner HD 1024x512!)
+      const makeMiniTagTex = (title, bgHex = '#14532d', textHex = '#fef9c3', borderHex = '#facc15') => {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 84;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 256, 84);
+        ctx.strokeStyle = borderHex;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(5, 5, 246, 74);
+        ctx.fillStyle = textHex;
+        ctx.font = 'bold 28px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(title, 128, 44);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        return tex;
+      };
+
+      const makeBrothTex = () => {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(128, 128, 14, 128, 128, 128);
+        grad.addColorStop(0, '#eab308');
+        grad.addColorStop(0.55, '#b45309');
+        grad.addColorStop(1, '#78350f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 256);
+        // Minyak kaldu gurih & irisan daun bawang mengambang di kuah mendidih
+        for (let i = 0; i < 28; i++) {
+          const a = i * 2.3999;
+          const r = 16 + ((i * 37) % 92);
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(254, 240, 138, 0.42)' : 'rgba(34, 197, 94, 0.72)';
+          ctx.beginPath();
+          ctx.arc(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, i % 3 === 0 ? 7 : 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      };
+
+      const makeHdCartBannerTex = () => {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 320;
+        const ctx = c.getContext('2d');
+        const bg = ctx.createLinearGradient(0, 0, 1024, 320);
+        bg.addColorStop(0, '#7f1d1d');
+        bg.addColorStop(0.5, '#991b1b');
+        bg.addColorStop(1, '#641313');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 1024, 320);
+
+        // Bingkai emas ganda HD
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(14, 14, 996, 292);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(26, 26, 972, 268);
+
+        // Ilustrasi mangkok bakso berasap di kiri
+        ctx.fillStyle = '#fef9c3';
+        ctx.beginPath();
+        ctx.arc(140, 162, 86, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath();
+        ctx.ellipse(140, 162, 58, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#78716c';
+        for (const [bx, by, br] of [[116, 152, 16], [144, 148, 20], [166, 158, 15]]) {
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = '#fafaf9';
+        ctx.beginPath();
+        ctx.arc(140, 166, 62, 0, Math.PI);
+        ctx.fill();
+        ctx.fillStyle = '#dc2626';
+        ctx.fillRect(88, 178, 104, 8);
+
+        // Tipografi tajam
+        ctx.fillStyle = '#fef08a';
+        ctx.font = '900 72px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText('WARUNG BAKSO RAKA', 250, 128);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '700 32px system-ui, -apple-system, sans-serif';
+        ctx.fillText('BAKSO BIASA • URAT BESAR • DAGING • MIE AYAM', 254, 196);
+        ctx.fillStyle = '#fde047';
+        ctx.font = '600 26px system-ui, -apple-system, sans-serif';
+        ctx.fillText('★ KUAH KALDU SAPI ASLI • JL. YUDISTIRA NO. 17 ★', 254, 250);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        return tex;
+      };
+
+      const makeOrganicBallGeo = (r, seed = 1) => {
+        const bg = new THREE.SphereGeometry(r, 14, 12);
+        const pos = bg.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const vx = pos.getX(i), vy = pos.getY(i), vz = pos.getZ(i);
+          const n = 1 + Math.sin(vx * 36 + seed) * 0.05 + Math.cos(vy * 34 - seed) * 0.045 + Math.sin(vz * 40 + seed * 2) * 0.04;
+          pos.setXYZ(i, vx * n, vy * n, vz * n);
+        }
+        bg.computeVertexNormals();
+        return bg;
+      };
+
+      const darkMahoganyMat = new THREE.MeshStandardMaterial({ color: '#3b1708', roughness: 0.42, metalness: 0.08 });
+      const darkWoodTrim = darkMahoganyMat;
+      const richTeakMat = new THREE.MeshStandardMaterial({
+        map: this.woodFurnitureMat.map,
+        bumpMap: this.woodFurnitureMat.bumpMap,
+        bumpScale: 0.03,
+        color: '#8c5027',
+        roughness: 0.34,
+        metalness: 0.08
+      });
+      const stainlessMat = new THREE.MeshPhysicalMaterial({
+        color: '#e6ecf2',
+        metalness: 0.9,
+        roughness: 0.16,
+        clearcoat: 0.6
+      });
+      const brushedSteelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.84, roughness: 0.28 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: '#d97706', metalness: 0.85, roughness: 0.24 });
       const showcaseGlassMat = new THREE.MeshPhysicalMaterial({
         color: '#e0f2fe',
-        roughness: 0.08,
+        roughness: 0.05,
+        metalness: 0.05,
         transparent: true,
-        opacity: 0.34,
-        clearcoat: 1.0
+        opacity: 0.24,
+        clearcoat: 1.0,
+        depthWrite: false
       });
 
-      // Badan utama kabinet kayu + bingkai kayu gelap + meja counter stainless mengilap
-      const cartBase = new THREE.Mesh(new THREE.BoxGeometry(2.28, 0.94, 0.96), this.woodFurnitureMat);
+      // 1. Badan Utama Kabinet Kayu Jati Ukir + Panel Pintu Geser + Handle Kuningan + Plinth
+      const cartBase = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.94, 0.98), richTeakMat);
       cartBase.position.y = 0.52;
       cartBase.castShadow = true;
       cartBase.receiveShadow = true;
       cart.add(cartBase);
 
-      // Plinth bawah & 2 roda dekoratif gerobak di bawah
-      const cartPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.09, 1.0), darkWoodTrim);
+      // Bingkai vertikal kayu mahoni gelap di sudut kiri-kanan (tengah dibiarkan bersih agar banner HD tidak terpotong!)
+      for (const sx of [-1.17, 1.17]) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.96, 1.02), darkMahoganyMat);
+        st.position.set(sx, 0.52, 0);
+        cart.add(st);
+      }
+      const cartPlinth = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.1, 1.04), darkMahoganyMat);
       cartPlinth.position.y = 0.06;
       cart.add(cartPlinth);
+
+      // Gagang dorong pipa stainless di samping kanan gerobak + roda gerobak jari-jari logam
+      const pushBar = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.84, 10), brushedSteelMat);
+      pushBar.rotation.x = Math.PI / 2;
+      pushBar.position.set(1.28, 0.94, 0);
+      cart.add(pushBar);
+      for (const pz of [-0.34, 0.34]) {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.16, 8), brushedSteelMat);
+        arm.rotation.z = Math.PI / 2;
+        arm.position.set(1.21, 0.94, pz);
+        cart.add(arm);
+      }
       const wheelMat = new THREE.MeshStandardMaterial({ color: '#18181b', roughness: 0.85 });
-      for (const wx of [-0.72, 0.72]) {
-        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.07, 14), wheelMat);
-        w.rotation.x = Math.PI / 2;
-        w.position.set(wx, 0.14, 0.44);
+      for (const wx of [-0.78, 0.78]) {
+        const w = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.032, 10, 18), wheelMat);
+        w.position.set(wx, 0.16, 0.48);
         cart.add(w);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.06, 10), brassMat);
+        hub.rotation.x = Math.PI / 2;
+        hub.position.set(wx, 0.16, 0.48);
+        cart.add(hub);
       }
 
-      // Permukaan meja atas gerobak dari plat stainless mengilap!
-      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.06, 1.02), stainlessMat);
+      // 2. Permukaan Meja Kerja Plat Stainless Mengilap + Bibir Tepi Pelindung
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.06, 1.06), stainlessMat);
       counterTop.position.y = 1.01;
       counterTop.receiveShadow = true;
       cart.add(counterTop);
 
-      // Tiang & rangka etalase kaca atas gerobak + atap rak penyimpanan atas!
-      const glassCenterX = -0.34;
-      const glassW = 1.38;
-      const glassH = 0.82;
-      const glassD = 0.66;
-      const glassBox = new THREE.Mesh(new THREE.BoxGeometry(glassW, glassH, glassD), showcaseGlassMat);
-      glassBox.position.set(glassCenterX, 1.04 + glassH * 0.5, -0.08);
-      cart.add(glassBox);
+      // 3. Etalase Kaca HD Terbuka di Sisi Racik (+Z) agar Pemain FPP Bisa Langsung Mengambil Gelondong Bakso Tanpa Terhalang Kaca!
+      const glassCenterX = -0.28;
+      const glassW = 1.48;
+      const glassH = 0.86;
+      const glassD = 0.64;
+      const glassZ = -0.14;
+      const glassMidY = 1.04 + glassH * 0.5;
 
-      // 4 tiang sudut aluminium etalase + rak kaca tengah + tutup kayu etalase atas
+      // Panel kaca belakang (-Z), kiri (-X), kanan (+X) — sisi kerja (+Z) terbuka lebar seperti gerobak bakso asli!
+      const backGlass = new THREE.Mesh(new THREE.PlaneGeometry(glassW, glassH), showcaseGlassMat);
+      backGlass.position.set(glassCenterX, glassMidY, glassZ - glassD * 0.5);
+      backGlass.material.side = THREE.DoubleSide;
+      cart.add(backGlass);
+      const leftGlass = new THREE.Mesh(new THREE.PlaneGeometry(glassD, glassH), showcaseGlassMat);
+      leftGlass.rotation.y = Math.PI / 2;
+      leftGlass.position.set(glassCenterX - glassW * 0.5, glassMidY, glassZ);
+      cart.add(leftGlass);
+      const rightGlass = new THREE.Mesh(new THREE.PlaneGeometry(glassD, glassH), showcaseGlassMat);
+      rightGlass.rotation.y = Math.PI / 2;
+      rightGlass.position.set(glassCenterX + glassW * 0.5, glassMidY, glassZ);
+      cart.add(rightGlass);
+
+      // 4 tiang rangka aluminium mengilap + rak kaca tengah + lampu strip LED hangat di dalam etalase!
       for (const [fx, fz] of [
-        [glassCenterX - glassW * 0.5, -0.08 - glassD * 0.5],
-        [glassCenterX + glassW * 0.5, -0.08 - glassD * 0.5],
-        [glassCenterX - glassW * 0.5, -0.08 + glassD * 0.5],
-        [glassCenterX + glassW * 0.5, -0.08 + glassD * 0.5]
+        [glassCenterX - glassW * 0.5, glassZ - glassD * 0.5],
+        [glassCenterX + glassW * 0.5, glassZ - glassD * 0.5],
+        [glassCenterX - glassW * 0.5, glassZ + glassD * 0.5],
+        [glassCenterX + glassW * 0.5, glassZ + glassD * 0.5]
       ]) {
-        const frameCol = new THREE.Mesh(new THREE.BoxGeometry(0.04, glassH + 0.06, 0.04), aluminumMat);
-        frameCol.position.set(fx, 1.04 + glassH * 0.5, fz);
+        const frameCol = new THREE.Mesh(new THREE.BoxGeometry(0.038, glassH + 0.04, 0.038), brushedSteelMat);
+        frameCol.position.set(fx, glassMidY, fz);
         cart.add(frameCol);
       }
-      const midShelf = new THREE.Mesh(new THREE.BoxGeometry(glassW - 0.04, 0.025, glassD - 0.04), showcaseGlassMat);
-      midShelf.position.set(glassCenterX, 1.44, -0.08);
+      const midShelf = new THREE.Mesh(new THREE.BoxGeometry(glassW - 0.04, 0.022, glassD - 0.06), showcaseGlassMat);
+      midShelf.position.set(glassCenterX, 1.46, glassZ);
       cart.add(midShelf);
 
-      const cartRoofTop = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.08, 0.82), darkWoodTrim);
-      cartRoofTop.position.set(0, 1.9, -0.06);
+      // Strip LED hangat menerangi seluruh bakso & mie di dalam etalase agar kinclong HD!
+      const ledTube = new THREE.Mesh(
+        new THREE.BoxGeometry(glassW - 0.14, 0.026, 0.04),
+        new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fde047', emissiveIntensity: 3.2 })
+      );
+      ledTube.position.set(glassCenterX, 1.87, glassZ + 0.18);
+      cart.add(ledTube);
+      const cartLedLight = new THREE.PointLight('#ffe8a3', 2.4, 4.2, 1.8);
+      cartLedLight.position.set(glassCenterX, 1.78, glassZ + 0.12);
+      cart.add(cartLedLight);
+
+      // Atap Kayu Mahoni Gerobak + 2 Tiang Penyangga Kanan di atas Dandang
+      const cartRoofTop = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.08, 0.86), darkMahoganyMat);
+      cartRoofTop.position.set(0, 1.94, -0.08);
       cartRoofTop.castShadow = true;
       cart.add(cartRoofTop);
-      // 2 tiang penyangga atap sisi kanan (di atas dandang)
-      for (const fz of [-0.42, 0.3]) {
-        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.88, 0.05), aluminumMat);
-        rightPost.position.set(1.12, 1.46, fz);
+      for (const fz of [-0.46, 0.28]) {
+        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.9, 0.045), brushedSteelMat);
+        rightPost.position.set(1.16, 1.49, fz);
         cart.add(rightPost);
       }
 
-      // === ISI ETALASE KACA REALISTIS: Tumpukan Bakso, Mie Kuning, Sawi Hijau, Tahu, & Mangkok Ayam Jago! ===
-      const trayMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.25 });
-      const baksoBallMat = new THREE.MeshStandardMaterial({ color: '#78716c', roughness: 0.65 });
-      const noodleMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.72 });
-      const sawiMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.65 });
-      const tahuMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.7 });
+      // Helper mendaftarkan stasiun interaktif 3D di Gerobak (untuk bidikan Crosshair FPP [E] / Klik!)
+      this.gerobakInteractables = [];
+      const registerCartStation = (actionId, title, hitW, hitH, hitD, x, y, z, visualGroup) => {
+        const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+        const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(hitW, hitH, hitD), hitMat);
+        hitMesh.position.set(x, y, z);
+        hitMesh.userData = {
+          gerobakAction: actionId,
+          gerobakTitle: title,
+          visualGroup
+        };
+        cart.add(hitMesh);
+        this.gerobakInteractables.push(hitMesh);
+      };
 
-      // Nampan butiran bakso urat & bakso halus
-      const tray1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.38), trayMat);
-      tray1.position.set(-0.76, 1.06, -0.08);
-      cart.add(tray1);
-      for (const [bx, by, bz, r] of [
-        [-0.86, 1.11, -0.14, 0.055], [-0.74, 1.11, -0.14, 0.052], [-0.64, 1.11, -0.12, 0.05],
-        [-0.82, 1.11, 0.0, 0.05], [-0.7, 1.11, 0.01, 0.06], [-0.76, 1.18, -0.07, 0.062]
+      const addLabelTag = (parent, text, x, y, z, bg = '#14532d', w = 0.28, h = 0.085) => {
+        const tag = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, h),
+          new THREE.MeshBasicMaterial({ map: makeMiniTagTex(text, bg), side: THREE.DoubleSide })
+        );
+        tag.position.set(x, y, z);
+        parent.add(tag);
+      };
+
+      // ==================== STASIUN 1: TUMPUKAN MANGKOK AYAM JAGO HD (KIRI GEROBAK!) ====================
+      const bowlStation = new THREE.Group();
+      const ayamJagoMat = new THREE.MeshPhysicalMaterial({
+        map: getAyamJagoBowlTexture(),
+        roughness: 0.14,
+        clearcoat: 0.9,
+        side: THREE.DoubleSide
+      });
+      const bowlLathePts = [
+        new THREE.Vector2(0, 0),
+        new THREE.Vector2(0.05, 0),
+        new THREE.Vector2(0.095, 0.048),
+        new THREE.Vector2(0.118, 0.095)
+      ];
+      const bowlLatheGeo = new THREE.LatheGeometry(bowlLathePts, 24);
+      for (let b = 0; b < 6; b++) {
+        const bowl = new THREE.Mesh(bowlLatheGeo, ayamJagoMat);
+        bowl.position.set(-0.96, 1.05 + b * 0.044, 0.24);
+        bowl.castShadow = true;
+        bowlStation.add(bowl);
+      }
+      // Tempat sumpit & sendok stainless di samping tumpukan mangkok
+      const utensilCup = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.14, 14), brushedSteelMat);
+      utensilCup.position.set(-1.12, 1.11, 0.28);
+      bowlStation.add(utensilCup);
+      addLabelTag(bowlStation, 'MANGKOK', -0.96, 1.38, 0.36, '#991b1b', 0.26, 0.08);
+      cart.add(bowlStation);
+      registerCartStation('mangkok', '🥣 Ambil Mangkok Ayam Jago', 0.34, 0.42, 0.36, -0.96, 1.22, 0.24, bowlStation);
+
+      // Material bahan makanan HD di dalam etalase kaca
+      const panMat = new THREE.MeshStandardMaterial({ color: '#dbe3ec', metalness: 0.85, roughness: 0.2 });
+      const meatSmoothMat = new THREE.MeshStandardMaterial({ color: '#8a796d', roughness: 0.56 });
+      const meatUratMat = new THREE.MeshStandardMaterial({ color: '#756256', roughness: 0.68 });
+      const beefChunkMat = new THREE.MeshStandardMaterial({ color: '#5c3a28', roughness: 0.6 });
+      const noodleMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.58 });
+      const sawiMat = new THREE.MeshStandardMaterial({ color: '#16a34a', roughness: 0.58 });
+      const chickenMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.45 });
+      const tahuMat = new THREE.MeshStandardMaterial({ color: '#d97706', roughness: 0.65 });
+
+      // ==================== STASIUN 2: NAMPAN GELONDONG BAKSO BIASA (KIRI ETALASE) ====================
+      const biasaGroup = new THREE.Group();
+      const pan1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.44), panMat);
+      pan1.position.set(-0.76, 1.065, -0.14);
+      biasaGroup.add(pan1);
+      for (const [bx, by, bz, r, s] of [
+        [-0.88, 1.12, -0.24, 0.048, 1], [-0.76, 1.12, -0.25, 0.048, 2], [-0.64, 1.12, -0.23, 0.047, 3],
+        [-0.87, 1.12, -0.08, 0.049, 4], [-0.75, 1.12, -0.07, 0.05, 5], [-0.64, 1.12, -0.09, 0.048, 6],
+        [-0.81, 1.19, -0.16, 0.05, 7], [-0.69, 1.19, -0.16, 0.049, 8], [-0.75, 1.25, -0.16, 0.048, 9]
       ]) {
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), baksoBallMat);
+        const ball = new THREE.Mesh(makeOrganicBallGeo(r, s), meatSmoothMat);
         ball.position.set(bx, by, bz);
-        cart.add(ball);
+        biasaGroup.add(ball);
       }
+      addLabelTag(biasaGroup, 'BAKSO BIASA', -0.76, 1.34, 0.08, '#14532d', 0.34, 0.075);
+      cart.add(biasaGroup);
+      registerCartStation('bakso_biasa', '🍡 Ambil Gelondong Bakso Biasa', 0.44, 0.32, 0.48, -0.76, 1.18, -0.14, biasaGroup);
 
-      // Gundukan Mie Kuning & Bihun + Sawi Hijau + Tahu Bakso
-      const miePile = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), noodleMat);
-      miePile.scale.set(1.2, 0.65, 1.0);
-      miePile.position.set(-0.26, 1.11, -0.1);
-      cart.add(miePile);
+      // ==================== STASIUN 3: NAMPAN GELONDONG BAKSO BESAR / URAT JUMBO (TENGAH ETALASE) ====================
+      const besarGroup = new THREE.Group();
+      const pan2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.44), panMat);
+      pan2.position.set(-0.28, 1.065, -0.14);
+      besarGroup.add(pan2);
+      for (const [bx, by, bz, r, s] of [
+        [-0.38, 1.14, -0.22, 0.078, 11], [-0.18, 1.14, -0.22, 0.08, 12],
+        [-0.38, 1.14, -0.05, 0.079, 13], [-0.18, 1.14, -0.05, 0.077, 14],
+        [-0.28, 1.24, -0.14, 0.084, 15]
+      ]) {
+        const jumbo = new THREE.Mesh(makeOrganicBallGeo(r, s), meatUratMat);
+        jumbo.position.set(bx, by, bz);
+        besarGroup.add(jumbo);
+      }
+      addLabelTag(besarGroup, 'BAKSO BESAR', -0.28, 1.34, 0.08, '#7c2d12', 0.34, 0.075);
+      cart.add(besarGroup);
+      registerCartStation('bakso_besar', '🍲 Ambil Gelondong Bakso Besar (Jumbo)', 0.44, 0.36, 0.48, -0.28, 1.19, -0.14, besarGroup);
 
-      const sawiPile = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), sawiMat);
-      sawiPile.scale.set(1.1, 0.55, 1.1);
-      sawiPile.position.set(0.12, 1.1, -0.1);
-      cart.add(sawiPile);
+      // ==================== STASIUN 4: NAMPAN BAKSO DAGING + TETELAN (KANAN ETALASE) ====================
+      const dagingGroup = new THREE.Group();
+      const pan3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.44), panMat);
+      pan3.position.set(0.2, 1.065, -0.14);
+      dagingGroup.add(pan3);
+      for (const [bx, by, bz, r, s] of [
+        [0.1, 1.13, -0.22, 0.056, 21], [0.28, 1.13, -0.22, 0.056, 22],
+        [0.19, 1.13, -0.06, 0.058, 23], [0.19, 1.21, -0.16, 0.056, 24]
+      ]) {
+        const mb = new THREE.Mesh(makeOrganicBallGeo(r, s), meatUratMat);
+        mb.position.set(bx, by, bz);
+        dagingGroup.add(mb);
+      }
+      // Potongan daging sapi empuk & tetelan gurih
+      for (const [dx, dy, dz] of [[0.09, 1.13, -0.08], [0.29, 1.13, -0.08], [0.2, 1.18, -0.05], [0.12, 1.19, -0.15], [0.27, 1.19, -0.15]]) {
+        const chunk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.042, 0), beefChunkMat);
+        chunk.scale.set(1.25, 0.72, 0.95);
+        chunk.position.set(dx, dy, dz);
+        dagingGroup.add(chunk);
+      }
+      addLabelTag(dagingGroup, 'BAKSO DAGING', 0.2, 1.34, 0.08, '#7f1d1d', 0.34, 0.075);
+      cart.add(dagingGroup);
+      registerCartStation('bakso_daging', '🥩 Ambil Bakso Daging + Tetelan', 0.44, 0.34, 0.48, 0.2, 1.18, -0.14, dagingGroup);
 
-      // Rak tengah etalase: Tahu bakso + Tumpukan Mangkok Ayam Jago (putih bergaris merah!)
+      // ==================== STASIUN 5: RAK ATAS ETALASE — MIE AYAM BAKSO + SAWI + AYAM KECAP + TAHU ====================
+      const mieGroup = new THREE.Group();
+      const panMie = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.038, 0.42), panMat);
+      panMie.position.set(-0.24, 1.49, -0.14);
+      mieGroup.add(panMie);
+      // 3 gulungan mie kuning keriting
+      for (const mx of [-0.46, -0.26, -0.06]) {
+        const nest = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.036, 10, 18), noodleMat);
+        nest.rotation.x = Math.PI / 2;
+        nest.position.set(mx, 1.545, -0.12);
+        mieGroup.add(nest);
+      }
+      // Mangkok kecil ayam kecap & tumpukan sawi hijau segar di sebelah mie
+      const ayamBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.08, 16), panMat);
+      ayamBowl.position.set(0.24, 1.515, -0.14);
+      mieGroup.add(ayamBowl);
+      const ayamFill = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), chickenMat);
+      ayamFill.scale.set(1, 0.45, 1);
+      ayamFill.position.set(0.24, 1.55, -0.14);
+      mieGroup.add(ayamFill);
+      const sawiBundle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), sawiMat);
+      sawiBundle.scale.set(1.25, 0.52, 0.9);
+      sawiBundle.position.set(-0.76, 1.53, -0.14);
+      mieGroup.add(sawiBundle);
       for (let ti = 0; ti < 3; ti++) {
-        const tahu = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.07, 0.1), tahuMat);
-        tahu.position.set(-0.82 + ti * 0.13, 1.49, -0.08);
-        cart.add(tahu);
+        const tahu = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.06, 0.085), tahuMat);
+        tahu.position.set(-0.84 + ti * 0.11, 1.52, 0.02);
+        mieGroup.add(tahu);
       }
-      const bowlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.2 });
-      const bowlStripeMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.35 });
-      for (let b = 0; b < 5; b++) {
-        const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.06, 0.065, 14), bowlMat);
-        bowl.position.set(-0.14, 1.49 + b * 0.048, -0.08);
-        cart.add(bowl);
-        const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.008, 6, 14), bowlStripeMat);
-        stripe.rotation.x = Math.PI / 2;
-        stripe.position.set(-0.14, 1.505 + b * 0.048, -0.08);
-        cart.add(stripe);
-      }
+      addLabelTag(mieGroup, 'MIE AYAM BAKSO', -0.24, 1.5, 0.11, '#854d0e', 0.42, 0.08);
+      cart.add(mieGroup);
+      registerCartStation('mie_ayam_bakso', '🍜 Ambil Mie Ayam Bakso', 1.18, 0.28, 0.48, -0.24, 1.58, -0.14, mieGroup);
 
-      // Toples Kerupuk Kaca Bulat di atas atap rak gerobak!
+      // Toples Kerupuk Kaca Bulat HD dengan isi keping kerupuk di atas atap gerobak!
       const jarGlass = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.14, 0.14, 0.32, 14),
-        new THREE.MeshPhysicalMaterial({ color: '#f8fafc', roughness: 0.12, transparent: true, opacity: 0.45 })
+        new THREE.CylinderGeometry(0.15, 0.15, 0.34, 18),
+        new THREE.MeshPhysicalMaterial({ color: '#f8fafc', roughness: 0.08, transparent: true, opacity: 0.38, clearcoat: 1 })
       );
-      jarGlass.position.set(-0.72, 2.1, -0.05);
+      jarGlass.position.set(-0.78, 2.15, -0.05);
       cart.add(jarGlass);
       const jarLid = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.145, 0.145, 0.045, 14),
-        new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.4 })
+        new THREE.CylinderGeometry(0.156, 0.156, 0.048, 18),
+        new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.35 })
       );
-      jarLid.position.set(-0.72, 2.28, -0.05);
+      jarLid.position.set(-0.78, 2.34, -0.05);
       cart.add(jarLid);
-      const kerupukFill = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.11, 0.11, 0.22, 10),
-        new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.85 })
-      );
-      kerupukFill.position.set(-0.72, 2.06, -0.05);
-      cart.add(kerupukFill);
+      const kerupukMat = new THREE.MeshStandardMaterial({ color: '#fef3c7', roughness: 0.8 });
+      for (let ki = 0; ki < 7; ki++) {
+        const kp = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.022, 6, 12), kerupukMat);
+        kp.position.set(-0.78 + Math.sin(ki * 1.9) * 0.04, 2.04 + ki * 0.036, -0.05 + Math.cos(ki * 1.7) * 0.04);
+        kp.rotation.set(ki * 0.5, ki * 0.9, ki * 0.4);
+        cart.add(kp);
+      }
 
-      // === DANDANG KUAH BAKSO STAINLESS + KUAH HANGAT + SENDOK KUAH + KEPULAN UAP PANAS! ===
-      const dandang = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.3, 0.46, 22), stainlessMat);
-      dandang.position.set(0.72, 1.24, -0.04);
+      // ==================== STASIUN 6: DANDANG KUAH BAKSO STAINLESS HD + CENTONG + UAP PANAS! ====================
+      const dandangGroup = new THREE.Group();
+      const dandang = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.31, 0.48, 28), stainlessMat);
+      dandang.position.set(0.8, 1.25, -0.06);
       dandang.castShadow = true;
-      cart.add(dandang);
+      dandangGroup.add(dandang);
+      // Bibir dandang mengilap
+      const dandangRim = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.018, 10, 28), brushedSteelMat);
+      dandangRim.rotation.x = Math.PI / 2;
+      dandangRim.position.set(0.8, 1.49, -0.06);
+      dandangGroup.add(dandangRim);
+      // Tutup dandang separuh terbuka
+      const halfLid = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.33, 0.33, 0.016, 20, 1, false, 0, Math.PI),
+        stainlessMat
+      );
+      halfLid.position.set(0.8, 1.505, -0.06);
+      halfLid.rotation.y = Math.PI / 2;
+      dandangGroup.add(halfLid);
+      // Kuah kaldu sapi panas berkilau dengan daun bawang
       const brothSurface = new THREE.Mesh(
-        new THREE.CircleGeometry(0.28, 18),
-        new THREE.MeshStandardMaterial({ color: '#b45309', emissive: '#92400e', emissiveIntensity: 0.35, roughness: 0.15 })
+        new THREE.CircleGeometry(0.31, 24),
+        new THREE.MeshStandardMaterial({
+          map: makeBrothTex(),
+          emissive: '#92400e',
+          emissiveIntensity: 0.35,
+          roughness: 0.14
+        })
       );
       brothSurface.rotation.x = -Math.PI / 2;
-      brothSurface.position.set(0.72, 1.465, -0.04);
-      cart.add(brothSurface);
-      const ladleHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.44, 8), stainlessMat);
-      ladleHandle.position.set(0.84, 1.56, 0.06);
+      brothSurface.position.set(0.8, 1.475, -0.06);
+      dandangGroup.add(brothSurface);
+      // Centong kuah stainless lengkap dengan gagang & mangkok sendok
+      const ladleHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.48, 10), stainlessMat);
+      ladleHandle.position.set(0.95, 1.6, 0.08);
       ladleHandle.rotation.z = -0.45;
-      cart.add(ladleHandle);
+      ladleHandle.rotation.x = 0.25;
+      dandangGroup.add(ladleHandle);
+      const ladleCup = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 8, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), stainlessMat);
+      ladleCup.position.set(0.84, 1.44, -0.02);
+      dandangGroup.add(ladleCup);
+      addLabelTag(dandangGroup, 'KUAH PANAS', 0.8, 1.18, 0.31, '#b45309', 0.32, 0.08);
+      cart.add(dandangGroup);
+      registerCartStation('dandang_kuah', '🍲 Tuang Kuah Panas (1x Normal / 2x Banyak)', 0.72, 0.58, 0.72, 0.8, 1.34, -0.06, dandangGroup);
 
-      // 4 Kepulan Uap Kuah Panas yang terus naik pelan!
+      // 4 Kepulan Uap Kuah Panas yang terus naik pelan dari Dandang!
       this.steamPuffs = [];
       for (let i = 0; i < 4; i++) {
         const spMat = new THREE.MeshBasicMaterial({
@@ -1220,43 +1542,121 @@ export class WorldBuilder {
           depthWrite: false
         });
         const puff = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), spMat);
-        puff.position.set(0.72, 1.5 + i * 0.16, -0.04);
-        puff.userData.baseX = 0.72;
+        puff.position.set(0.8, 1.52 + i * 0.16, -0.06);
+        puff.userData.baseX = 0.8;
         cart.add(puff);
         this.steamPuffs.push(puff);
       }
 
-      // Deretan Botol Bumbu (Sambal Merah, Kecap Hitam, Saos Oranye, Cuka Bening) di depan meja racik!
-      const bottles = [
-        [0.06, '#dc2626', 0.16],
-        [0.16, '#1c1917', 0.18],
-        [0.26, '#ea580c', 0.17],
-        [0.36, '#e2e8f0', 0.15]
-      ];
-      for (const [bx, col, bh] of bottles) {
-        const bt = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.032, 0.034, bh, 10),
-          new THREE.MeshStandardMaterial({ color: col, roughness: 0.35 })
-        );
-        bt.position.set(bx, 1.04 + bh * 0.5, 0.34);
-        cart.add(bt);
-      }
-
-      // Stiker Banner Depan Gerobak + Banner Samping Kiri (Terlihat langsung lewat jendela kaca dari trotoar!)
-      const cartBannerTex = getSignboardTexture('BAKSO RAKA', 'SPESIAL URAT • DAGING • MIE AYAM', '#7f1d1d', '#fef9c3', '#facc15');
-      const cartBannerFront = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.05, 0.56),
-        new THREE.MeshStandardMaterial({ map: cartBannerTex, roughness: 0.4 })
+      // ==================== STASIUN 7 & 8: SAMBAL MERAH & BOTOL KECAP MANIS DI MEJA DEPAN ====================
+      // 7. Mangkok Sambal Merah + Sendok Kecil
+      const sambalGroup = new THREE.Group();
+      const sambalJar = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.082, 0.062, 0.095, 18),
+        new THREE.MeshPhysicalMaterial({ color: '#f8fafc', roughness: 0.18, clearcoat: 0.8 })
       );
-      cartBannerFront.position.set(0, 0.54, 0.49);
+      sambalJar.position.set(-0.36, 1.09, 0.34);
+      sambalGroup.add(sambalJar);
+      const sambalFill = new THREE.Mesh(
+        new THREE.CircleGeometry(0.072, 16),
+        new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#991b1b', emissiveIntensity: 0.28, roughness: 0.3 })
+      );
+      sambalFill.rotation.x = -Math.PI / 2;
+      sambalFill.position.set(-0.36, 1.138, 0.34);
+      sambalGroup.add(sambalFill);
+      const sambalSpoon = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, 0.15, 8), stainlessMat);
+      sambalSpoon.position.set(-0.32, 1.17, 0.34);
+      sambalSpoon.rotation.z = -0.35;
+      sambalGroup.add(sambalSpoon);
+      addLabelTag(sambalGroup, 'SAMBAL', -0.36, 1.09, 0.45, '#b91c1c', 0.22, 0.068);
+      cart.add(sambalGroup);
+      registerCartStation('sambal', '🌶️ Tambah Sambal Pedas', 0.24, 0.26, 0.26, -0.36, 1.14, 0.34, sambalGroup);
+
+      // 8. Botol Kecap Manis Hitam Mengilap + Tutup Kuning
+      const kecapGroup = new THREE.Group();
+      const kecapBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.046, 0.05, 0.19, 16),
+        new THREE.MeshPhysicalMaterial({ color: '#17110d', roughness: 0.15, clearcoat: 1.0 })
+      );
+      kecapBody.position.set(-0.04, 1.135, 0.34);
+      kecapGroup.add(kecapBody);
+      const kecapLabel = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.049, 0.051, 0.085, 16),
+        new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35 })
+      );
+      kecapLabel.position.set(-0.04, 1.13, 0.34);
+      kecapGroup.add(kecapLabel);
+      const kecapCap = new THREE.Mesh(
+        new THREE.ConeGeometry(0.028, 0.065, 12),
+        new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.35 })
+      );
+      kecapCap.position.set(-0.04, 1.26, 0.34);
+      kecapGroup.add(kecapCap);
+      addLabelTag(kecapGroup, 'KECAP', -0.04, 1.09, 0.45, '#1c1917', 0.2, 0.068);
+      cart.add(kecapGroup);
+      registerCartStation('kecap', '🧴 Tambah Kecap Manis', 0.22, 0.3, 0.26, -0.04, 1.17, 0.34, kecapGroup);
+
+      // Botol Saos & Cuka dekoratif + Stasiun 9: Plastik Bungkus Pesanan Antar Motor!
+      const saosBottle = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.036, 0.038, 0.18, 12),
+        new THREE.MeshStandardMaterial({ color: '#ea580c', roughness: 0.32 })
+      );
+      saosBottle.position.set(0.18, 1.13, 0.35);
+      cart.add(saosBottle);
+
+      const bungkusGroup = new THREE.Group();
+      const bagStack = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 0.045, 0.24),
+        new THREE.MeshPhysicalMaterial({ color: '#f1f5f9', roughness: 0.22, transparent: true, opacity: 0.85 })
+      );
+      bagStack.position.set(0.42, 1.065, 0.34);
+      bungkusGroup.add(bagStack);
+      const rubberBand = new THREE.Mesh(
+        new THREE.TorusGeometry(0.04, 0.008, 6, 12),
+        new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 })
+      );
+      rubberBand.rotation.x = Math.PI / 2;
+      rubberBand.position.set(0.42, 1.095, 0.34);
+      bungkusGroup.add(rubberBand);
+      addLabelTag(bungkusGroup, 'BUNGKUS', 0.42, 1.09, 0.46, '#0369a1', 0.24, 0.068);
+      cart.add(bungkusGroup);
+      registerCartStation('bungkus_antar', '🛍️ Bungkus Plastik (Pesanan Antar Motor)', 0.28, 0.22, 0.3, 0.42, 1.12, 0.34, bungkusGroup);
+
+      // ==================== STASIUN 10: TEMPAT SAMPAH / BUANG RACIKAN SALAH (KANAN GEROBAK) ====================
+      const binGroup = new THREE.Group();
+      const binBody = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.19, 0.15, 0.48, 16),
+        new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.55, metalness: 0.35 })
+      );
+      binBody.position.set(1.48, 0.24, 0.22);
+      binBody.castShadow = true;
+      binGroup.add(binBody);
+      const binRim = new THREE.Mesh(
+        new THREE.TorusGeometry(0.19, 0.018, 8, 16),
+        new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.4 })
+      );
+      binRim.rotation.x = Math.PI / 2;
+      binRim.position.set(1.48, 0.48, 0.22);
+      binGroup.add(binRim);
+      addLabelTag(binGroup, 'BUANG [R]', 1.48, 0.34, 0.43, '#7f1d1d', 0.26, 0.08);
+      cart.add(binGroup);
+      registerCartStation('buang_racikan', '🗑️ Buang / Kosongkan Mangkok [R]', 0.42, 0.56, 0.42, 1.48, 0.28, 0.22, binGroup);
+
+      // Stiker Banner HD 1024x320 Depan Gerobak + Banner Samping Kiri (Terlihat tajam lewat jendela kaca!)
+      const cartBannerTex = makeHdCartBannerTex();
+      const cartBannerFront = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.14, 0.62),
+        new THREE.MeshStandardMaterial({ map: cartBannerTex, roughness: 0.35 })
+      );
+      cartBannerFront.position.set(0, 0.54, 0.515);
       cart.add(cartBannerFront);
 
       const cartBannerSide = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.84, 0.52),
-        new THREE.MeshStandardMaterial({ map: cartBannerTex, roughness: 0.4 })
+        new THREE.PlaneGeometry(0.86, 0.52),
+        new THREE.MeshStandardMaterial({ map: cartBannerTex, roughness: 0.35 })
       );
       cartBannerSide.rotation.y = -Math.PI / 2;
-      cartBannerSide.position.set(-1.15, 0.54, 0);
+      cartBannerSide.position.set(-1.2, 0.54, 0);
       cart.add(cartBannerSide);
       g.add(cart);
 
