@@ -809,15 +809,14 @@ export class UIManager {
     this.el.nightRecapOverlay.classList.remove('hidden');
   }
 
-  setCrosshairTarget(label, showCrosshair = true) {
+  setCrosshairTarget(label, showCrosshair = true, isTargeting = false) {
     if (!this.el.fppCrosshair || !this.el.fppAimLabel) return;
     this.el.fppCrosshair.classList.toggle('hidden', !showCrosshair);
+    this.el.fppCrosshair.classList.toggle('targeting', Boolean(label || isTargeting));
     if (label) {
-      this.el.fppCrosshair.classList.add('targeting');
       this.el.fppAimLabel.textContent = label;
       this.el.fppAimLabel.classList.remove('hidden');
     } else {
-      this.el.fppCrosshair.classList.remove('targeting');
       this.el.fppAimLabel.classList.add('hidden');
     }
   }

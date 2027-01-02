@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { getNearestRoadInfo } from './data/osmMapData.js';
 import {
   STORY_STAGES,
@@ -23,13 +27,16 @@ class Garasi17Game {
   constructor() {
     this.container = document.getElementById('canvas-container');
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    // Batasi pixelRatio <= 1.5 agar tajam namun sangat ringan & stabil 60 FPS di laptop maupun HP!
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.qualityHD = true;
+    this.bloomEnabled = false; // Bloom dimatikan dulu agar bebas silau & label/bahan terbaca tajam!
+    // Render HD: pixel ratio hingga 2, antialias, SRGBColorSpace, ACES tone mapping (exposure 0.88), soft shadow 2K
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(window.innerWidth, window.innerHeight);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.06;
+    this.renderer.toneMappingExposure = 0.88;
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
@@ -64,6 +71,11 @@ class Garasi17Game {
     this.minimap = new MinimapRenderer(document.getElementById('minimap-canvas'));
     this.shop = new BaksoShopSystem(this.scene);
     this._bindShopCallbacks();
+
+    // Terapkan anisotropy maksimum GPU ke seluruh tekstur di scene agar permukaan aspal, kayu, & stiker super tajam!
+    this._applyMaxAnisotropy();
+    // Siapkan Post-Processing Bloom tipis khusus lampu emissive (aktif di mode HD, mati di mode Rendah)
+    this._initBloomComposer();
 
     // Hubungkan collider dinamis: pemain & kendaraan TIDAK PERNAH bisa menembus mobil/motor lalu lintas maupun kendaraan terparkir!
     this.world.getDynamic = (skipTag) => {
@@ -206,11 +218,61 @@ class Garasi17Game {
     };
   }
 
+  _applyMaxAnisotropy() {
+    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
+    const texKeys = ['map', 'normalMap', 'roughnessMap', 'bumpMap', 'metalnessMap', 'emissiveMap'];
+    const applyMat = (mat) => {
+      if (!mat) return;
+      for (const k of texKeys) {
+        if (mat[k] && mat[k].isTexture) {
+          mat[k].anisotropy = maxAniso;
+          mat[k].needsUpdate = true;
+        }
+      }
+    };
+    this.scene.traverse((obj) => {
+      if (!obj.material) return;
+      if (Array.isArray(obj.material)) obj.material.forEach(applyMat);
+      else applyMat(obj.material);
+    });
+  }
+
+  _initBloomComposer() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pr = this.renderer.getPixelRatio();
+    // Render target HalfFloat + MSAA 4x menjaga antialias tetap tajam meski memakai Bloom!
+    const rt = new THREE.WebGLRenderTarget(Math.max(1, Math.floor(w * pr)), Math.max(1, Math.floor(h * pr)), {
+      type: THREE.HalfFloatType,
+      samples: 4
+    });
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.setPixelRatio(pr);
+    this.composer.setSize(w, h);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    // Threshold tinggi (1.05) + strength tipis (0.24): HANYA lampu & sumber cahaya emissive terang yang berpendar halus!
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.24, 0.38, 1.05);
+    this.composer.addPass(this.bloomPass);
+    this.composer.addPass(new OutputPass());
+  }
+
+  _renderFrame() {
+    if (this.qualityHD && this.bloomEnabled && this.composer) {
+      this.composer.render();
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+  }
+
   _bindInputs() {
     window.addEventListener('resize', () => {
       this.camera.aspect = window.innerWidth / window.innerHeight;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(window.innerWidth, window.innerHeight);
+      if (this.composer) {
+        this.composer.setPixelRatio(this.renderer.getPixelRatio());
+        this.composer.setSize(window.innerWidth, window.innerHeight);
+      }
     });
 
     window.addEventListener('keydown', (e) => {
@@ -614,9 +676,19 @@ class Garasi17Game {
   }
 
   setQuality(high) {
-    this.atmosphere.setShadowQuality(high);
-    this.renderer.setPixelRatio(high ? Math.min(window.devicePixelRatio || 1, 1.5) : 1.0);
-    this.ui.showToast(high ? '✨ Kualitas Visual: Sinematik PBR' : '⚡ Kualitas Visual: Ringan 60 FPS');
+    this.qualityHD = Boolean(high);
+    const pr = this.qualityHD ? Math.min(window.devicePixelRatio || 1, 2) : 1.0;
+    this.atmosphere.setShadowQuality(this.qualityHD);
+    this.renderer.setPixelRatio(pr);
+    if (this.composer) {
+      this.composer.setPixelRatio(pr);
+      this.composer.setSize(window.innerWidth, window.innerHeight);
+    }
+    this.ui.showToast(
+      this.qualityHD
+        ? '✨ Kualitas Visual: HD (HDRI + Bloom Lampu + Shadow 2K)'
+        : '⚡ Kualitas Visual: Rendah (Ringan 60 FPS)'
+    );
   }
 
   rescueVehicles() {
@@ -637,8 +709,14 @@ class Garasi17Game {
     const dm = Math.hypot(this.player.x - this.vehicles.motor.x, this.player.z - this.vehicles.motor.z);
     const dc = Math.hypot(this.player.x - this.vehicles.car.x, this.player.z - this.vehicles.car.z);
 
-    if (dm <= 3.1 && dm <= dc) return { type: 'motor', dist: dm };
-    if (dc <= 3.8) return { type: 'car', dist: dc };
+    // Pastikan tidak ada tembok / pintu tertutup yang menghalangi antara pemain dan kendaraan!
+    const canReachMotor =
+      dm <= 3.1 && !this.world.hasWallBetween(this.player.x, this.player.z, this.vehicles.motor.x, this.vehicles.motor.z);
+    const canReachCar =
+      dc <= 3.8 && !this.world.hasWallBetween(this.player.x, this.player.z, this.vehicles.car.x, this.vehicles.car.z);
+
+    if (canReachMotor && (!canReachCar || dm <= dc)) return { type: 'motor', dist: dm };
+    if (canReachCar) return { type: 'car', dist: dc };
     return null;
   }
 
@@ -917,12 +995,13 @@ class Garasi17Game {
         this._aimHighlightBox.position.copy(center);
         this._aimHighlightBox.scale.set(size.x + 0.02, size.y + 0.02, size.z + 0.02);
         this._aimHighlightBox.visible = true;
-        this.ui.setCrosshairTarget(`${gerobakTitle} [E / Klik]`, true);
+        // Teks aksi ditampilkan SEKALI saja di tombol aksi bawah agar TIDAK dobel & TIDAK menutupi bahan di tengah layar!
+        this.ui.setCrosshairTarget(null, true, true);
         return;
       }
     }
 
-    this.ui.setCrosshairTarget(null, showCrosshair);
+    this.ui.setCrosshairTarget(null, showCrosshair, false);
   }
 
   _handleShopInteraction(shopInt) {
@@ -1235,7 +1314,7 @@ class Garasi17Game {
       this.heldBowlView.update(null, dt, this.elapsedSec, false, false);
       this.ui.setCrosshairTarget(null, false);
       this._updateCamera(dt, null);
-      this.renderer.render(this.scene, this.camera);
+      this._renderFrame();
       return;
     }
 
@@ -1385,7 +1464,7 @@ class Garasi17Game {
       isNight: this.atmosphere.nightFactor > 0.45
     });
 
-    this.renderer.render(this.scene, this.camera);
+    this._renderFrame();
   }
 }
 

@@ -1,105 +1,106 @@
 import * as THREE from 'three';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
-// Mengelola Siklus Senja -> Malam, Environment Reflection Map (PMREM untuk refleksi lantai & bodi mobil),
-// Soft Shadows beresolusi padat di sekitar pemain, Volumetric Streetlamp Beams,
+// Mengelola Siklus Senja -> Malam, Environment Map HDRI (Poly Haven CC0),
+// Soft Shadows tajam beresolusi tinggi (2048px HD / 1024px Rendah), kabut tipis natural tanpa kemerahan,
 // serta Pool 2 PointLight tanpa toggle .visible (0 shader recompile = 60 FPS mulus!).
 
 const PHASE_KEYFRAMES = [
   {
     hour: 16.5,
-    skyTop: '#5d93c4',
-    skyMid: '#a9c6d8',
-    skyHorizon: '#f6dfba',
-    fogColor: '#d9d2bf',
-    fogDensity: 0.0048,
-    sunColor: '#ffd49a',
-    sunIntensity: 3.0,
-    hemiSky: '#dcebf7',
-    hemiGround: '#7a6a52',
-    hemiIntensity: 1.15,
-    sunElevDeg: 28,
+    skyTop: '#4e89c4',
+    skyMid: '#9ec4de',
+    skyHorizon: '#f5e2c4',
+    fogColor: '#d7dfe6',
+    fogDensity: 0.0018,
+    sunColor: '#fff0d6',
+    sunIntensity: 2.85,
+    hemiSky: '#dceaf7',
+    hemiGround: '#6f665a',
+    hemiIntensity: 1.05,
+    sunElevDeg: 30,
     sunAzimuthDeg: -105,
     nightFactor: 0.0
   },
   {
     hour: 17.85,
-    skyTop: '#242b4a',
-    skyMid: '#8a4654',
-    skyHorizon: '#e07a48',
-    fogColor: '#6d3e49',
-    fogDensity: 0.0082,
-    sunColor: '#ff7a45',
-    sunIntensity: 1.05,
-    hemiSky: '#b97178',
-    hemiGround: '#32252b',
-    hemiIntensity: 0.65,
-    sunElevDeg: 5,
+    skyTop: '#294870',
+    skyMid: '#6885a6',
+    skyHorizon: '#e5bc88',
+    fogColor: '#8d99a8',
+    fogDensity: 0.0026,
+    sunColor: '#ffd39c',
+    sunIntensity: 1.55,
+    hemiSky: '#c7d5e6',
+    hemiGround: '#544a42',
+    hemiIntensity: 0.92,
+    sunElevDeg: 11,
     sunAzimuthDeg: -95,
-    nightFactor: 0.55
+    nightFactor: 0.42
   },
   {
     hour: 19.3,
-    skyTop: '#090d16',
-    skyMid: '#141d2e',
-    skyHorizon: '#1d293d',
-    fogColor: '#101724',
-    fogDensity: 0.0125,
-    sunColor: '#5c78a8',
-    sunIntensity: 0.3,
-    hemiSky: '#243552',
-    hemiGround: '#0d1017',
-    hemiIntensity: 0.4,
+    skyTop: '#0b1220',
+    skyMid: '#182438',
+    skyHorizon: '#25354d',
+    fogColor: '#152030',
+    fogDensity: 0.0048,
+    sunColor: '#7694c4',
+    sunIntensity: 0.38,
+    hemiSky: '#314666',
+    hemiGround: '#131820',
+    hemiIntensity: 0.48,
     sunElevDeg: 38,
     sunAzimuthDeg: 55,
-    nightFactor: 0.95
+    nightFactor: 0.92
   },
   {
     hour: 23.0,
-    skyTop: '#05070c',
-    skyMid: '#0b111c',
-    skyHorizon: '#131b29',
-    fogColor: '#0b1019',
-    fogDensity: 0.0155,
-    sunColor: '#48608a',
-    sunIntensity: 0.24,
-    hemiSky: '#1c283e',
-    hemiGround: '#080a0f',
-    hemiIntensity: 0.32,
+    skyTop: '#070b14',
+    skyMid: '#101826',
+    skyHorizon: '#1b2638',
+    fogColor: '#0e1522',
+    fogDensity: 0.006,
+    sunColor: '#5c78a6',
+    sunIntensity: 0.3,
+    hemiSky: '#24344d',
+    hemiGround: '#0d1017',
+    hemiIntensity: 0.4,
     sunElevDeg: 52,
     sunAzimuthDeg: 75,
     nightFactor: 1.0
   },
   {
     hour: 27.0,
-    skyTop: '#04060a',
-    skyMid: '#0a0f18',
-    skyHorizon: '#141822',
-    fogColor: '#0a0d14',
-    fogDensity: 0.018,
-    sunColor: '#3f5378',
-    sunIntensity: 0.2,
-    hemiSky: '#161f30',
-    hemiGround: '#07080c',
-    hemiIntensity: 0.28,
+    skyTop: '#050810',
+    skyMid: '#0d1420',
+    skyHorizon: '#182230',
+    fogColor: '#0c121c',
+    fogDensity: 0.0068,
+    sunColor: '#4e6691',
+    sunIntensity: 0.26,
+    hemiSky: '#1e2c42',
+    hemiGround: '#0a0d12',
+    hemiIntensity: 0.35,
     sunElevDeg: 45,
     sunAzimuthDeg: 95,
     nightFactor: 1.0
   },
   {
     hour: 29.5,
-    skyTop: '#2a4466',
-    skyMid: '#7d6b7d',
-    skyHorizon: '#f2b885',
-    fogColor: '#9e8b8e',
-    fogDensity: 0.007,
-    sunColor: '#ffc996',
-    sunIntensity: 1.45,
-    hemiSky: '#d4c3cf',
-    hemiGround: '#40393e',
-    hemiIntensity: 0.8,
-    sunElevDeg: 12,
+    skyTop: '#335a85',
+    skyMid: '#8aa4bf',
+    skyHorizon: '#f2d3a8',
+    fogColor: '#b7c3cf',
+    fogDensity: 0.0024,
+    sunColor: '#ffe0b5',
+    sunIntensity: 1.75,
+    hemiSky: '#d4e2f0',
+    hemiGround: '#4c4640',
+    hemiIntensity: 0.88,
+    sunElevDeg: 14,
     sunAzimuthDeg: 85,
-    nightFactor: 0.22
+    nightFactor: 0.18
   }
 ];
 
@@ -112,27 +113,28 @@ export class Atmosphere {
     this.horrorPulse = 0;
     this.powerOutage = false;
 
-    this.fog = new THREE.FogExp2('#e8b37b', 0.0055);
+    this.fog = new THREE.FogExp2('#d7dfe6', 0.0018);
     this.scene.fog = this.fog;
 
-    this.hemiLight = new THREE.HemisphereLight('#ffe5c2', '#685242', 1.05);
+    this.hemiLight = new THREE.HemisphereLight('#dceaf7', '#6f665a', 1.05);
     this.hemiLight.position.set(0, 50, 0);
     this.scene.add(this.hemiLight);
 
-    // Soft Shadow Directional Light dengan frustum padat (42m) agar bayangan karakter & ban super lembut & tajam!
-    this.sunLight = new THREE.DirectionalLight('#ffb76e', 2.4);
+    // Soft Shadow Directional Light resolusi 2048px (HD) & frustum padat 32m agar bayangan tajam & lembut!
+    this.sunLight = new THREE.DirectionalLight('#fff0d6', 2.6);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.width = 1536;
-    this.sunLight.shadow.mapSize.height = 1536;
+    this.sunLight.shadow.mapSize.width = 2048;
+    this.sunLight.shadow.mapSize.height = 2048;
     this.sunLight.shadow.camera.near = 2;
-    this.sunLight.shadow.camera.far = 165;
-    const d = 42;
+    this.sunLight.shadow.camera.far = 140;
+    const d = 32;
     this.sunLight.shadow.camera.left = -d;
     this.sunLight.shadow.camera.right = d;
     this.sunLight.shadow.camera.top = d;
     this.sunLight.shadow.camera.bottom = -d;
-    this.sunLight.shadow.bias = -0.0005;
-    this.sunLight.shadow.radius = 2.6;
+    this.sunLight.shadow.bias = -0.00035;
+    this.sunLight.shadow.normalBias = 0.025;
+    this.sunLight.shadow.radius = 2.2;
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
@@ -227,11 +229,45 @@ export class Atmosphere {
     );
     this.envScene.add(this.envFloor);
     this.envRT = null;
+    this.hdriLoaded = false;
+    this._loadPolyHavenHDRI();
+  }
+
+  _loadPolyHavenHDRI() {
+    if (!this.pmrem || typeof window === 'undefined') return;
+    const loader = new RGBELoader();
+    loader.load(
+      './assets/hdri/kloppenheim_06_puresky_1k.hdr',
+      (hdrTex) => {
+        hdrTex.mapping = THREE.EquirectangularReflectionMapping;
+        const hdriRT = this.pmrem.fromEquirectangular(hdrTex);
+        hdrTex.dispose();
+        if (this.envRT) this.envRT.dispose();
+        this.envRT = hdriRT;
+        this.hdriLoaded = true;
+        this.scene.environment = this.envRT.texture;
+        this._syncHdriIntensity();
+      },
+      undefined,
+      () => {
+        // Fallback halus ke PMREM prosedural jika file HDRI gagal dimuat
+        this.hdriLoaded = false;
+      }
+    );
+  }
+
+  _syncHdriIntensity() {
+    // Refleksi HDRI seimbang & bebas silau (tidak memutihkan lantai atau stainless)
+    this.scene.environmentIntensity = THREE.MathUtils.lerp(0.46, 0.22, this.nightFactor);
   }
 
   _refreshEnvironmentMapIfNeeded() {
     if (!this.pmrem) return;
-    // Hanya update cubemap refleksi ketika fase berubah signifikan (4 tahap saja sepanjang game = 0 lag!)
+    if (this.hdriLoaded) {
+      this._syncHdriIntensity();
+      return;
+    }
+    // Fallback prosedural sebelum HDRI selesai dimuat
     const bucket = Math.round(this.nightFactor * 4);
     if (bucket === this._lastEnvBucket) return;
     this._lastEnvBucket = bucket;
@@ -241,7 +277,7 @@ export class Atmosphere {
     if (this.envRT) this.envRT.dispose();
     this.envRT = nextRT;
     this.scene.environment = this.envRT.texture;
-    this.scene.environmentIntensity = this.nightFactor > 0.5 ? 0.55 : 0.85;
+    this.scene.environmentIntensity = this.nightFactor > 0.5 ? 0.45 : 0.85;
   }
 
   registerNightElements(streetLamps, windowMaterials, sunsetShafts = []) {
@@ -270,7 +306,23 @@ export class Atmosphere {
   }
 
   setShadowQuality(high = true) {
-    this.sunLight.castShadow = high;
+    this.sunLight.castShadow = true;
+    const sz = high ? 2048 : 1024;
+    if (this.sunLight.shadow.mapSize.width !== sz) {
+      this.sunLight.shadow.mapSize.width = sz;
+      this.sunLight.shadow.mapSize.height = sz;
+      if (this.sunLight.shadow.map) {
+        this.sunLight.shadow.map.dispose();
+        this.sunLight.shadow.map = null;
+      }
+    }
+    const d = high ? 32 : 36;
+    this.sunLight.shadow.camera.left = -d;
+    this.sunLight.shadow.camera.right = d;
+    this.sunLight.shadow.camera.top = d;
+    this.sunLight.shadow.camera.bottom = -d;
+    this.sunLight.shadow.camera.updateProjectionMatrix();
+    this.sunLight.shadow.radius = high ? 2.2 : 1.6;
   }
 
   getFormattedClock() {

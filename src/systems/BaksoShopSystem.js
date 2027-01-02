@@ -101,7 +101,8 @@ export const WARUNG_TABLES = [
   }
 ];
 
-export const GEROBAK_POS = { x: 10.15, z: 48.92 };
+// Titik berdiri memasak tepat di BELAKANG gerobak (ruang lega 2.5m antara tembok utara & sisi belakang gerobak!)
+export const GEROBAK_POS = { x: 10.15, z: 47.75 };
 export const WARUNG_DOOR_POS = { x: 7.8, z: 50.8 };
 
 export class BaksoShopSystem {
@@ -572,17 +573,17 @@ export class BaksoShopSystem {
       }
       if (bestTableInt) return bestTableInt;
 
-      // 3. Cek kedekatan dengan Gerobak Bakso: di Mode FPP pemain langsung membidik Mangkok/Bakso/Kuah/Bumbu 3D!
+      // 3. Cek kedekatan dengan Gerobak Bakso (sisi belakang gerobak): arahkan bidikan ke bahan di gerobak!
       const dCart = Math.hypot(playerX - GEROBAK_POS.x, playerZ - GEROBAK_POS.z);
-      if (dCart <= 2.95) {
+      if (dCart <= 3.1) {
         const b = this.heldBowl;
         const hintPrompt = !b.hasBowl
-          ? '👀 Bidik Mangkok di kiri Gerobak lalu [E] / Klik'
+          ? '👀 Bidik Mangkok di belakang Gerobak lalu [E] / Klik'
           : !b.menuId
             ? '👀 Bidik Gelondong Bakso / Mie di etalase lalu [E] / Klik'
             : b.kuahLevel < 1
-              ? '👀 Bidik Dandang Kuah Panas di kanan lalu [E] / Klik'
-              : '🍜 Siap antar ke meja! (Atau bidik Sambal / Kecap / Bungkus di Gerobak)';
+              ? '👀 Bidik Dandang Kuah Panas lalu [E] / Klik'
+              : '🍜 Siap antar ke meja! (Atau bidik Sambal / Kecap / Bungkus)';
         return {
           type: 'gerobak_aim_hint',
           prompt: hintPrompt

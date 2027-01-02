@@ -24,6 +24,7 @@ const MIME_TYPES = {
   '.dae': 'model/vnd.collada+xml; charset=utf-8',
   '.glb': 'model/gltf-binary',
   '.gltf': 'model/gltf+json; charset=utf-8',
+  '.hdr': 'application/octet-stream',
   '.bin': 'application/octet-stream'
 };
 
@@ -40,7 +41,7 @@ const server = http.createServer((req, res) => {
   }
 
   const ext = path.extname(safePath).toLowerCase();
-  const isHeavyModel = pathname.startsWith('/assets/models/');
+  const isHeavyModel = pathname.startsWith('/assets/models/') || pathname.startsWith('/assets/hdri/');
   const cacheHeader = isHeavyModel ? 'public, max-age=3600' : 'no-cache';
 
   if (req.method === 'HEAD') {
